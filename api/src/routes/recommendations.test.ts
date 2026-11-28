@@ -22,7 +22,7 @@ const PASSWORD = 'correct-horse';
 const hash = await bcrypt.hash(PASSWORD, 4);
 let phoneSeq = 9100000000;
 
-async function addUser(role: UserRole, name = role, active = true): Promise<string> {
+async function addUser(role: UserRole, name: string = role, active = true): Promise<string> {
   const [row] = await db
     .insert(users)
     .values({ name, phone: String(phoneSeq++), passwordHash: hash, role, active })
