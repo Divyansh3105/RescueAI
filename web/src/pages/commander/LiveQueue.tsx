@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { navigate, usePath } from '@/router';
 import type { Band, Scored } from '@/sample/data';
 import { CommanderShell } from '@/shells/CommanderShell';
+import { Recommendations } from './Recommendations';
 
 // One row of GET /api/queue. The server does all the scoring; this screen only shows it.
 interface QueueRow {
@@ -37,8 +38,9 @@ const statusLabel = (s: QueueRow['status']) => (s === 'pending' ? 'Pending' : 'I
 const count = (n: number | null) => (n === null ? '-' : n);
 
 /**
- * The on-site commander's prioritized queue, from the API (PRD F6). Recommendations and the
- * selection step are not connected yet; the office commander's screen is still sample data.
+ * The on-site commander's prioritized queue (PRD F6) with each request's responder
+ * recommendations (F7, F8), from the API. The selection step is not connected yet; the office
+ * commander's screen is still sample data.
  */
 export function LiveQueue() {
   const { path, search } = usePath();
@@ -225,8 +227,10 @@ function Detail({ r, onBack }: { r: QueueRow; onBack: () => void }) {
         />
       </section>
 
+      <Recommendations requestRef={r.ref} hazard={hazardLabel(r.hazard)} />
+
       <p className="text-muted-foreground bg-muted rounded-md border px-3 py-2 text-sm">
-        Responder recommendations and the selection step are not connected yet.
+        Selecting responders and sending them for approval is not connected yet.
       </p>
     </div>
   );

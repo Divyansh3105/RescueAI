@@ -1,12 +1,12 @@
 # Project Memory
 
-_Last updated: 2026-11-14 (the full data model and the append-only audit log, D-056; branch `feat/data-model`). Update this after every meaningful session and delete anything that's out of date._
+_Last updated: 2026-12-07 (F7 recommendations endpoint + F8 panel, branch `feat/recommendations`). Update this after every meaningful session and delete anything that's out of date._
 
 ## Current Status
 
 - **Login works; every screen exists on sample data (merged to `main` 2026-10-26 as PR #5).** Deployed and checked live: `/api/health` ok with the database up, `/api/auth/login` answers from the new `users` table (migrations ran on Neon), SPA deep links load. See the 2026-10-26 entry below.
 - **Before that: scaffolded, no features.** It is a git repository now, pushed to <https://github.com/Divyansh3105/RescueAI> on `main`, with CI green. `web/` and `api/` exist, build, lint, type-check and each pass one trivial test. **Deployed and live at <https://rescueai-70mu.onrender.com>** (Render free, Singapore, auto-deploy from `main`), reading from Neon. `docker compose up` builds the same image locally and serves it from `http://localhost:3000` - verified on 2026-09-18: health returned `{"status":"ok","db":"up"}`, the SPA rendered it in a browser, a deep route fell back to `index.html`, and an unknown `/api/*` route returned the D-035 error shape.
-- **Server features so far: login and the first request slice (merged as PR #7 on 2026-10-27).** Every MVP table exists since 2026-11-14 (D-056, branch `feat/data-model`, not merged yet), but only `users`, `sessions` and `rescue_requests` are used by a route. Routes: `/api/health`, `/api/auth/login|logout|me`, public `POST /api/requests`, commander `GET /api/queue`. Scoring: `api/src/scoring/request.ts` (F5 severity, P(r), band, sort). The new tables (volunteers, skills, teams, selections, assignments, the settings row, audit) have database constraints and tests but no routes or services yet.
+- **Server features so far:** login, the request slice (F1 + F6, PR #7), Admin commander accounts (PR #11), the login rate limit (PR #13), and since 2026-12-07 the F7 recommendations endpoint (branch `feat/recommendations`, not merged). Every MVP table exists (D-056, merged as PR #8). Routes: `/api/health`, `/api/auth/login|logout|me`, public `POST /api/requests`, commander `GET /api/queue` and `GET /api/requests/:ref/recommendations`, Admin `/api/admin/commanders`. Selections, assignments and the audit table have constraints and tests but no routes yet (F9 is next).
 - The documentation set: `PRD.md`, `AGENTS.md` (the entry point), `DESIGN.md`, `ARCHITECTURE.md`, `RULES.md`, `DECISIONS.md`, `TESTING.md`, `PLAN.md`, `MEMORY.md`, and `CLAUDE.md` (which just imports AGENTS.md).
 - The stack, tooling and coding rules are decided. The PRD is **Draft v2** approved by the owner on 2026-10-27.
 
@@ -76,10 +76,14 @@ Session 2026-10-27 (Phase-I demo slice, branch `feat/request-slice`, not committ
 - **Checked by hand** in the preview browser against a local Postgres: submitted a landslide request (3 trapped, 1 injured -> severity 5), saw it in the queue as RQ-1000 with the phone and a breakdown that sums. Fixed a stale-closure bug in the vulnerability checkboxes found on the way. Not checked: Hindi, a real phone, the deployed site.
 - **Docs:** D-054 (mentor formulas, Provisional), D-055 (slice choices); PRD, ARCHITECTURE, PLAN, AGENTS, TESTING updated.
 
+Session 2026-12-07 (F7 + F8 for the 3rd evaluation on Dec 12, branch `feat/recommendations`):
+- **API:** `GET /api/requests/:ref/recommendations` (on-site and office commanders) in `services/recommendations.ts`, over the existing `scoring/responder.ts`. Optional `?skills=a,b` replaces the hazard's default required skills. Deactivated volunteers and volunteers with an offered/accepted assignment are left out. Returns names, distances and skill chips; never volunteer coordinates. Sets `first_recommended_at` only if it is null. 6 integration tests (AC6, AC7, AC9, AC18, F7 skill edit, F14).
+- **Web:** `commander/Recommendations.tsx` inside the live queue's request detail: required-skill toggles (at least one), volunteer and team RecommendationCards with ScoreBreakdowns, polling every 5 s. No checkboxes yet: F9 selection is not connected.
+- **Checked by hand** in the preview browser against the local seeded database: breakdowns add up, toggling Heavy Lifting re-ranks, no console errors. **All seeded Freshness values were 0** because the seed was 23 days old: re-seed just before a demo (locations are set relative to seed time).
+
 ## Currently In Progress
 
-- **Branch `feat/request-slice` holds uncommitted work** (nothing committed or pushed, at the owner's instruction): the request table + migration `0001`, scoring and its tests, `POST /api/requests`, `GET /api/queue`, the live citizen form and on-site queue, D-054 / D-055. The owner wants to see the PRD/DECISIONS diff before anything is committed.
-- Earlier: nothing was half-done. The login and screens work is merged (PR #5, merge commit da3ebc8; its 8 commits are dated Oct 24-25). Neon is seeded, so there is nothing left over from the login work.
+- Branch `feat/recommendations`: F7 + F8, done and tested, not committed yet.
 
 ## Known Problems
 
@@ -154,6 +158,7 @@ Session 2026-10-27 (Phase-I demo slice, branch `feat/request-slice`, not committ
 0a. **Request slice merged (PR #7).** Still to check on the deployed site: submit a request, sign in as the on-site commander (phone 9000000002), see it in the queue, and check `X-Forwarded-For` once to confirm `trust proxy = 1` gives the citizen's IP, not Render's.
 0b. **Code owed by D-054:** done on 2026-11-14 for the web form (w1 + w2 = 0 rejected, Freshness window field) and the scoring functions (`shortlistTeams` throws). Still owed: the same zod checks in the Admin weights API, which doesn't exist yet. The form is still sample data and saves nothing.
 0c. **Owed by the slice:** Hindi review of the four new strings (`sending`, `sendFailed`, `rateLimited`, `countsBad`); map pin on the citizen form (F1); the office commander's queue is still sample data.
+0. **3rd evaluation on 2026-12-12.** Next: F9 (on-site select -> office approve -> assignment, both audited; AC11, AC22), which turns the office commander's queue from sample data into live. Re-seed (locally and on Neon) right before the demo.
 0d. **Connect screens one feature at a time**, deleting their use of `web/src/sample/`. The tables are done (D-056). The scoring core is done (`api/src/scoring/responder.ts`, merged as PR #9), and the queue reads α, β, γ from the settings row (2026-11-14, AC10 test). The Admin commander routes and page are done (2026-11-14, branch `feat/admin-commanders`): no phone number in the Admin's list, deactivation ends the commander's sessions, and creating and deactivating are **not** audited because F13 doesn't list them. The seed now also creates five more volunteers (9000000005-9), every volunteer's profile and skills, and three teams; each volunteer exercises a different part of the F7 ranking (2026-11-14, branch `feat/seed-responders`). Still open from Phase 2: an Admin weights API to connect the form, and ownership checks once volunteer routes exist. Then Phase 3, which is behind: F2-F4, F7 and the F9 decision service.
 
 1. **Write Progress Report 1 (due Oct 7)** - the most urgent item. The UI prototype and the new scenario reference data can both go in it.

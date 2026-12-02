@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { phoneField } from '../auth/phone.js';
 import { requireRole } from '../auth/middleware.js';
 import { rateLimit } from '../rate-limit.js';
+import { SKILLS } from '../scoring/responder.js';
+import { recommend } from '../services/recommendations.js';
 import { createRequest, FLAGS, listQueue } from '../services/requests.js';
 import { validationFailed } from './http.js';
 
@@ -42,6 +44,36 @@ requestsRouter.post('/', rateLimit({ max: 30, windowMs: 10 * 60_000 }), async (r
   }
   res.status(201).json({ ref: await createRequest(parsed.data) });
 });
+
+// PRD F7: required skills default from the hazard; the commander may pass others as
+// ?skills=first_aid,swimming (at least one).
+const recommendQuery = z.object({
+  skills: z
+    .string()
+    .transform((v) => [...new Set(v.split(','))])
+    .pipe(z.array(z.enum(SKILLS, { error: 'Unknown skill.' })).min(1, 'Choose at least one skill.'))
+    .optional(),
+});
+
+// PRD F7/F8. Commanders only: names and distances of volunteers (AC18).
+requestsRouter.get(
+  '/:ref/recommendations',
+  requireRole('onsite_commander', 'office_commander'),
+  async (req, res) => {
+    const query = recommendQuery.safeParse(req.query);
+    if (!query.success) {
+      validationFailed(res, query.error);
+      return;
+    }
+    const seq = /^RQ-(\d{1,9})$/.exec(String(req.params.ref))?.[1];
+    const result = seq && (await recommend(Number(seq), query.data.skills, new Date()));
+    if (!result) {
+      res.status(404).json({ error: { code: 'not_found', message: 'No such request.' } });
+      return;
+    }
+    res.json(result);
+  },
+);
 
 export const queueRouter = Router();
 
