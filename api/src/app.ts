@@ -6,6 +6,7 @@ import { pingDb } from './db/client.js';
 import { env } from './env.js';
 import { adminCommandersRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
+import { decisionsRouter } from './routes/decisions.js';
 import { queueRouter, requestsRouter } from './routes/requests.js';
 
 export const app = express();
@@ -20,6 +21,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/admin/commanders', adminCommandersRouter);
 app.use('/api/requests', requestsRouter);
 app.use('/api/queue', queueRouter);
+app.use('/api', decisionsRouter);
 
 app.get('/api/health', (_req, res) => {
   void pingDb().then((db) => res.json({ status: 'ok', db: db ? 'up' : 'down' }));
