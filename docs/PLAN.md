@@ -155,8 +155,9 @@ Already decided: on 2026-09-15 (D-026 to D-034) band cutoffs and the Wait cap (b
 
 **Pulled forward from Phase 4 (A) — server-side only, no UI:**
 - **F7 recommendation endpoint:** required skills default from the hazard and can be edited; returns the top 10 volunteers and top 10 teams and records `first_recommended_at`.
-  > **Done 2026-12-07** (late, in Phase 4): `GET /api/requests/:ref/recommendations`, with AC6, AC7, AC9 and AC18 integration tests. The F8 panel (contribution bars and reasons, Phase 4 work) shipped with it on the on-site queue. F9 is still open, so AC11 and AC22 have not closed.
+  > **Done 2026-12-07** (late, in Phase 4): `GET /api/requests/:ref/recommendations`, with AC6, AC7, AC9 and AC18 integration tests. The F8 panel (contribution bars and reasons, Phase 4 work) shipped with it on the on-site queue.
 - **F9 two-level decision service:** the only code path that dispatches. On-site select / modify / reject, office approve / send back. Assignments and their audit entry are created in the same transaction as the office approval.
+  > **Done 2026-12-07** with its UI (Phase 4 work): AC11, AC12 and AC22 integration tests, including the D-050 same-account and all-or-nothing cases (D-058). The office commander's queue is live.
 - Driven by integration tests, not a UI. The Phase 4 screens are then a view over services that are already proven.
 
 **Start now, not in Phase 4 (B):** scenario datasets and ground-truth assignments for Phase 6. Phase 6 is only two weeks and this data takes longer than the code. The requirements are listed under Phase 4.

@@ -1,12 +1,12 @@
 # Project Memory
 
-_Last updated: 2026-12-07 (F7 recommendations endpoint + F8 panel, branch `feat/recommendations`). Update this after every meaningful session and delete anything that's out of date._
+_Last updated: 2026-12-07 (F9 two-level decision, branch `feat/decisions`; F7 + F8 merged as PR #14). Update this after every meaningful session and delete anything that's out of date._
 
 ## Current Status
 
 - **Login works; every screen exists on sample data (merged to `main` 2026-10-26 as PR #5).** Deployed and checked live: `/api/health` ok with the database up, `/api/auth/login` answers from the new `users` table (migrations ran on Neon), SPA deep links load. See the 2026-10-26 entry below.
 - **Before that: scaffolded, no features.** It is a git repository now, pushed to <https://github.com/Divyansh3105/RescueAI> on `main`, with CI green. `web/` and `api/` exist, build, lint, type-check and each pass one trivial test. **Deployed and live at <https://rescueai-70mu.onrender.com>** (Render free, Singapore, auto-deploy from `main`), reading from Neon. `docker compose up` builds the same image locally and serves it from `http://localhost:3000` - verified on 2026-09-18: health returned `{"status":"ok","db":"up"}`, the SPA rendered it in a browser, a deep route fell back to `index.html`, and an unknown `/api/*` route returned the D-035 error shape.
-- **Server features so far:** login, the request slice (F1 + F6, PR #7), Admin commander accounts (PR #11), the login rate limit (PR #13), and since 2026-12-07 the F7 recommendations endpoint (branch `feat/recommendations`, not merged). Every MVP table exists (D-056, merged as PR #8). Routes: `/api/health`, `/api/auth/login|logout|me`, public `POST /api/requests`, commander `GET /api/queue` and `GET /api/requests/:ref/recommendations`, Admin `/api/admin/commanders`. Selections, assignments and the audit table have constraints and tests but no routes yet (F9 is next).
+- **Server features so far:** login, the request slice (F1 + F6, PR #7), Admin commander accounts (PR #11), the login rate limit (PR #13), the F7 recommendations endpoint (PR #14) and since 2026-12-07 the F9 decision routes (branch `feat/decisions`, not merged). Every MVP table exists (D-056, merged as PR #8). Routes: `/api/health`, `/api/auth/login|logout|me`, public `POST /api/requests`, commander `GET /api/queue` and `GET /api/requests/:ref/recommendations`, on-site `POST /api/requests/:ref/selections|rejections`, office `POST /api/selections/:id/approve|send-back`, Admin `/api/admin/commanders`. Assignments are created only by approval; nothing yet lets a volunteer answer an offer (F10).
 - The documentation set: `PRD.md`, `AGENTS.md` (the entry point), `DESIGN.md`, `ARCHITECTURE.md`, `RULES.md`, `DECISIONS.md`, `TESTING.md`, `PLAN.md`, `MEMORY.md`, and `CLAUDE.md` (which just imports AGENTS.md).
 - The stack, tooling and coding rules are decided. The PRD is **Draft v2** approved by the owner on 2026-10-27.
 
@@ -81,9 +81,15 @@ Session 2026-12-07 (F7 + F8 for the 3rd evaluation on Dec 12, branch `feat/recom
 - **Web:** `commander/Recommendations.tsx` inside the live queue's request detail: required-skill toggles (at least one), volunteer and team RecommendationCards with ScoreBreakdowns, polling every 5 s. No checkboxes yet: F9 selection is not connected.
 - **Checked by hand** in the preview browser against the local seeded database: breakdowns add up, toggling Heavy Lifting re-ranks, no console errors. **All seeded Freshness values were 0** because the seed was 23 days old: re-seed just before a demo (locations are set relative to seed time).
 
+Session 2026-12-07, later (F9, branch `feat/decisions`; D-058):
+- **API:** `services/decisions.ts` - select/modify, reject, approve (all-or-nothing, skips responders who became ineligible), send back; each in one transaction with its audit entry. The queue rows now carry each request's latest selection with the snapshot cards. 12 integration tests (AC11, AC12, AC22 with every D-050 case, no personal data in snapshots).
+- **Web:** both commanders use `LiveQueue`; on-site gets checkboxes and a DecisionBar, office gets an "Awaiting approval" filter (default) and an ApprovalBar with a confirm dialog. `QueuePage.tsx` and the sample ranking/decision code were deleted.
+- **Checked by hand** in the preview browser: on-site selected a volunteer and a team, office approved; the DB showed one `offered` and one `deployed` assignment, two audit entries by two accounts, no phone in snapshots, request In Progress.
+- **Left in the local dev database** (the audit log can't be cleaned): request RQ-1001 with that approved selection, the offer to Demo Volunteer, SDRF Team Alpha deployed, and two deactivated test commanders (phones 9000000098/9). Re-seeding does not undo the offer or the team status; drop and recreate the local `rescueai` database for a clean demo.
+
 ## Currently In Progress
 
-- Branch `feat/recommendations`: F7 + F8, done and tested, not committed yet.
+- Branch `feat/decisions`: F9, done and tested, not committed yet.
 
 ## Known Problems
 
@@ -158,7 +164,7 @@ Session 2026-12-07 (F7 + F8 for the 3rd evaluation on Dec 12, branch `feat/recom
 0a. **Request slice merged (PR #7).** Still to check on the deployed site: submit a request, sign in as the on-site commander (phone 9000000002), see it in the queue, and check `X-Forwarded-For` once to confirm `trust proxy = 1` gives the citizen's IP, not Render's.
 0b. **Code owed by D-054:** done on 2026-11-14 for the web form (w1 + w2 = 0 rejected, Freshness window field) and the scoring functions (`shortlistTeams` throws). Still owed: the same zod checks in the Admin weights API, which doesn't exist yet. The form is still sample data and saves nothing.
 0c. **Owed by the slice:** Hindi review of the four new strings (`sending`, `sendFailed`, `rateLimited`, `countsBad`); map pin on the citizen form (F1); the office commander's queue is still sample data.
-0. **3rd evaluation on 2026-12-12.** Next: F9 (on-site select -> office approve -> assignment, both audited; AC11, AC22), which turns the office commander's queue from sample data into live. Re-seed (locally and on Neon) right before the demo.
+0. **3rd evaluation on 2026-12-12.** F7, F8 and F9 are live. Next: F10 (volunteer accepts/declines the offer, completes; commander withdraws, marks a team complete, resolves) - until then an offered volunteer and a deployed team stay that way. Re-seed (locally and on Neon) right before the demo.
 0d. **Connect screens one feature at a time**, deleting their use of `web/src/sample/`. The tables are done (D-056). The scoring core is done (`api/src/scoring/responder.ts`, merged as PR #9), and the queue reads α, β, γ from the settings row (2026-11-14, AC10 test). The Admin commander routes and page are done (2026-11-14, branch `feat/admin-commanders`): no phone number in the Admin's list, deactivation ends the commander's sessions, and creating and deactivating are **not** audited because F13 doesn't list them. The seed now also creates five more volunteers (9000000005-9), every volunteer's profile and skills, and three teams; each volunteer exercises a different part of the F7 ranking (2026-11-14, branch `feat/seed-responders`). Still open from Phase 2: an Admin weights API to connect the form, and ownership checks once volunteer routes exist. Then Phase 3, which is behind: F2-F4, F7 and the F9 decision service.
 
 1. **Write Progress Report 1 (due Oct 7)** - the most urgent item. The UI prototype and the new scenario reference data can both go in it.

@@ -353,10 +353,6 @@ export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: numbe
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-const skillMatch = (have: Skill[], need: Skill[]) =>
-  need.filter((s) => have.includes(s)).length / need.length;
-const proximity = (km: number) => Math.max(0, 1 - km / 25);
-
 export interface Recommendation {
   id: string;
   name: string;
@@ -366,84 +362,6 @@ export interface Recommendation {
   reason: string;
   score: Scored;
 }
-
-export function rankVolunteers(r: RescueRequest): Recommendation[] {
-  const need = requiredSkills(r.hazard);
-  return volunteers
-    .filter((v) => v.available && v.verified.length > 0)
-    .map((v) => {
-      const km = distanceKm(v.lat, v.lon, r.lat, r.lon);
-      const counted = v.offered - v.withdrawn;
-      const reliability = counted === 0 ? 0.5 : v.completed / counted;
-      const matched = need.filter((s) => v.verified.includes(s)).length;
-      return {
-        id: v.id,
-        name: v.name,
-        kind: 'Volunteer' as const,
-        km,
-        skills: [
-          ...v.verified.map((skill) => ({ skill, verified: true })),
-          ...v.unverified.map((skill) => ({ skill, verified: false })),
-        ],
-        reason: `${matched} of ${need.length} required skills verified, ${km.toFixed(1)} km away, location ${v.locationAgeMin} min old, ${counted === 0 ? 'no offers yet' : `${v.completed} of ${counted} offers completed`}.`,
-        score: scored([
-          ['Skill', skillMatch(v.verified, need), WEIGHTS.w1],
-          ['Proximity', proximity(km), WEIGHTS.w2],
-          ['Freshness', Math.max(0, 1 - v.locationAgeMin / 120), WEIGHTS.w3],
-          ['Reliability', reliability, WEIGHTS.w4],
-        ]),
-      };
-    })
-    .sort((a, b) => b.score.total - a.score.total)
-    .slice(0, 10);
-}
-
-export function rankTeams(r: RescueRequest): Recommendation[] {
-  const need = requiredSkills(r.hazard);
-  const { w1, w2 } = WEIGHTS;
-  return teams
-    .filter((t) => t.status === 'Available')
-    .map((t) => {
-      const km = distanceKm(t.lat, t.lon, r.lat, r.lon);
-      const matched = need.filter((s) => t.capabilities.includes(s)).length;
-      return {
-        id: t.id,
-        name: t.name,
-        kind: 'Team' as const,
-        km,
-        skills: t.capabilities.map((skill) => ({ skill, verified: true })),
-        reason: `${t.force}. Covers ${matched} of ${need.length} required capabilities, base ${km.toFixed(1)} km away.`,
-        // PRD F7 team score: (w1·Capability + w2·Proximity) / (w1 + w2).
-        score: scored([
-          ['Capability', skillMatch(t.capabilities, need), w1 / (w1 + w2)],
-          ['Proximity', proximity(km), w2 / (w1 + w2)],
-        ]),
-      };
-    })
-    .sort((a, b) => b.score.total - a.score.total)
-    .slice(0, 10);
-}
-
-// Selections already sent for approval, so the office commander's queue has work in it.
-// AC22: selected by a different account than the one that approves.
-export interface SampleDecision {
-  status: 'Awaiting approval' | 'Approved' | 'Sent back';
-  picked: string[];
-  note?: string;
-  selectedBy: string;
-  selectedAt: string;
-  decidedBy?: string;
-  decidedAt?: string;
-}
-
-export const sampleDecisions: Record<string, SampleDecision | undefined> = {
-  'RQ-4821': {
-    status: 'Awaiting approval',
-    picked: ['v1', 't2'],
-    selectedBy: 'Insp. Anil Rawat',
-    selectedAt: '14:05',
-  },
-};
 
 export interface AuditEntry {
   at: string;

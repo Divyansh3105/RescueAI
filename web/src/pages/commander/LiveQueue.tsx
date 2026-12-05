@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useSession } from '@/auth/session';
 import { PriorityBadge, ScoreBreakdown, StatusBadge } from '@/components/domain';
 import { ApiError, apiFetch } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { clock, cn } from '@/lib/utils';
 import { navigate, usePath } from '@/router';
 import type { Band, Scored } from '@/sample/data';
 import { CommanderShell } from '@/shells/CommanderShell';
-import { Recommendations } from './Recommendations';
+import { AwaitingApproval, Recommendations, type Selection } from './Recommendations';
 
 // One row of GET /api/queue. The server does all the scoring; this screen only shows it.
 interface QueueRow {
@@ -25,6 +27,7 @@ interface QueueRow {
   createdAt: string;
   score: Scored;
   band: Band;
+  selection: Selection | null;
 }
 
 const POLL_MS = 5000; // ARCHITECTURE.md -> API Architecture: polling, about every 5 s.
@@ -38,27 +41,37 @@ const statusLabel = (s: QueueRow['status']) => (s === 'pending' ? 'Pending' : 'I
 const count = (n: number | null) => (n === null ? '-' : n);
 
 /**
- * The on-site commander's prioritized queue (PRD F6) with each request's responder
- * recommendations (F7, F8), from the API. The selection step is not connected yet; the office
- * commander's screen is still sample data.
+ * The prioritized queue (PRD F6) for both commanders, with each request's recommendations
+ * (F7, F8) and two-level decision (F9). The on-site commander selects; the office commander
+ * gets an "Awaiting approval" filter, on by default, and approves or sends back (D-042).
  */
 export function LiveQueue() {
   const { path, search } = usePath();
+  const office = useSession().user?.role === 'office_commander';
   const q = useQuery({
     queryKey: ['queue'],
     queryFn: () => apiFetch<{ requests: QueueRow[] }>('/api/queue').then((r) => r.requests),
     refetchInterval: POLL_MS,
   });
-  const rows = q.data ?? [];
+  const all = q.data ?? [];
+  const isAwaiting = (r: QueueRow) => r.selection?.status === 'awaiting_approval';
+  const filter = search.get('filter') ?? (office ? 'awaiting' : 'all');
+  const rows = filter === 'awaiting' ? all.filter(isAwaiting) : all;
   const selectedRef = search.get('r');
-  const selected = rows.find((r) => r.ref === selectedRef) ?? null;
-  const select = (ref: string | null) =>
-    navigate(ref ? `${path}?r=${ref}` : path, { replace: true });
+  const selected = all.find((r) => r.ref === selectedRef) ?? null;
+  const go = (ref: string | null, f: string) => {
+    const p = new URLSearchParams();
+    if (ref) p.set('r', ref);
+    p.set('filter', f);
+    navigate(`${path}?${p.toString()}`, { replace: true });
+  };
+  const select = (ref: string | null) => go(ref, filter);
 
   const summary: [string, number, string?][] = [
-    ['Open requests', rows.length],
-    ['Critical', rows.filter((r) => r.band === 'Critical').length, 'text-red-700'],
-    ['High', rows.filter((r) => r.band === 'High').length, 'text-amber-800'],
+    ['Open requests', all.length],
+    ['Critical', all.filter((r) => r.band === 'Critical').length, 'text-red-700'],
+    ['High', all.filter((r) => r.band === 'High').length, 'text-amber-800'],
+    ['Awaiting approval', all.filter(isAwaiting).length, 'text-amber-800'],
   ];
 
   return (
@@ -67,7 +80,7 @@ export function LiveQueue() {
       description="Pending and in-progress requests, highest priority first."
       fill
     >
-      <dl className="grid grid-cols-3 border-y">
+      <dl className="grid grid-cols-2 border-y sm:grid-cols-4">
         {summary.map(([label, value, tone]) => (
           <div key={label} className="border-r px-4 py-2 last:border-r-0 lg:px-6">
             <dt className="text-muted-foreground text-xs">{label}</dt>
@@ -81,6 +94,29 @@ export function LiveQueue() {
           aria-label="Requests"
           className={cn('border-r lg:overflow-y-auto xl:col-span-2', selected && 'hidden lg:block')}
         >
+          <div className="flex gap-2 border-b px-4 py-2" role="group" aria-label="Filter">
+            {(
+              [
+                ['all', `All (${String(all.length)})`],
+                ['awaiting', `Awaiting approval (${String(all.filter(isAwaiting).length)})`],
+              ] as const
+            ).map(([f, label]) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => go(selectedRef, f)}
+                className={cn(
+                  'focus-visible:ring-ring min-h-9 rounded-full border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none',
+                  filter === f
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-input text-slate-700 hover:bg-slate-50',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {q.isPending ? (
             <p className="text-muted-foreground p-6">Loading the queue…</p>
           ) : q.error && !q.data ? (
@@ -88,7 +124,9 @@ export function LiveQueue() {
               {q.error instanceof ApiError ? q.error.message : 'Could not load the queue.'}
             </p>
           ) : rows.length === 0 ? (
-            <p className="text-muted-foreground p-6">No pending requests.</p>
+            <p className="text-muted-foreground p-6">
+              {filter === 'awaiting' ? 'Nothing is awaiting approval.' : 'No pending requests.'}
+            </p>
           ) : (
             <table className="w-full tabular-nums">
               <thead className="bg-muted text-muted-foreground sticky top-0 text-xs">
@@ -132,7 +170,9 @@ export function LiveQueue() {
                       {waited(minutesSince(r.createdAt))}
                     </td>
                     <td className="px-4 py-3">
-                      <StatusBadge status={statusLabel(r.status)} />
+                      <StatusBadge
+                        status={isAwaiting(r) ? 'Awaiting approval' : statusLabel(r.status)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -143,7 +183,7 @@ export function LiveQueue() {
 
         <section aria-label="Request detail" className="min-w-0 lg:overflow-y-auto xl:col-span-3">
           {selected ? (
-            <Detail key={selected.ref} r={selected} onBack={() => select(null)} />
+            <Detail key={selected.ref} r={selected} office={office} onBack={() => select(null)} />
           ) : (
             <p className="text-muted-foreground hidden p-6 lg:block">
               Select a request to see its details.
@@ -155,8 +195,12 @@ export function LiveQueue() {
   );
 }
 
-function Detail({ r, onBack }: { r: QueueRow; onBack: () => void }) {
+function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: () => void }) {
   const minutes = minutesSince(r.createdAt);
+  const sel = r.selection;
+  // What this commander just decided, kept while the queue still shows that selection.
+  const [decided, setDecided] = useState<{ id: string; text: string } | null>(null);
+  const justDecided = decided && decided.id === sel?.id ? decided.text : null;
   return (
     <div className="space-y-6 p-4 lg:p-6">
       <button
@@ -227,11 +271,32 @@ function Detail({ r, onBack }: { r: QueueRow; onBack: () => void }) {
         />
       </section>
 
-      <Recommendations requestRef={r.ref} hazard={hazardLabel(r.hazard)} />
+      {justDecided ? (
+        <p role="status" className="rounded-md border border-green-700 px-3 py-2 text-green-700">
+          {justDecided}
+        </p>
+      ) : sel?.status === 'sent_back' ? (
+        <p role="status" className="rounded-md border border-amber-800 px-3 py-2 text-amber-800">
+          {sel.decidedBy} sent back the selection by {sel.selectedBy} at {clock(sel.decidedAt!)}: “
+          {sel.reason}”
+        </p>
+      ) : sel?.status === 'approved' ? (
+        <p role="status" className="rounded-md border px-3 py-2">
+          <StatusBadge status="Approved" /> {sel.decidedBy} approved {sel.selectedBy}'s selection at{' '}
+          {clock(sel.decidedAt!)}.
+        </p>
+      ) : null}
 
-      <p className="text-muted-foreground bg-muted rounded-md border px-3 py-2 text-sm">
-        Selecting responders and sending them for approval is not connected yet.
-      </p>
+      {sel?.status === 'awaiting_approval' ? (
+        <AwaitingApproval
+          requestRef={r.ref}
+          selection={sel}
+          canDecide={office}
+          onDecided={(text) => setDecided({ id: sel.id, text })}
+        />
+      ) : (
+        <Recommendations requestRef={r.ref} hazard={hazardLabel(r.hazard)} selectable={!office} />
+      )}
     </div>
   );
 }

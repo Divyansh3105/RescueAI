@@ -2,9 +2,16 @@ import { inArray } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { rescueRequests } from '../db/schema.js';
 import { band, byPriority, priority, severity, type Hazard } from '../scoring/request.js';
+import { latestSelections } from './decisions.js';
 import { getSettings } from './settings.js';
 
 export const refOf = (seq: number) => `RQ-${String(seq)}`;
+
+/** The number in a reference ID like RQ-1000 (D-037), or null if it isn't one. */
+export function seqOf(ref: string): number | null {
+  const m = /^RQ-(\d{1,9})$/.exec(ref);
+  return m ? Number(m[1]) : null;
+}
 
 export const FLAGS = ['children', 'elderly', 'injured', 'disability'] as const;
 export type Flag = (typeof FLAGS)[number];
@@ -51,8 +58,8 @@ export async function createRequest(input: NewRequest): Promise<string> {
 }
 
 /**
- * PRD F6: Pending and In-Progress requests, highest P(r) first. Includes the citizen's phone
- * number, so only commander routes may call this (AC14).
+ * PRD F6: Pending and In-Progress requests, highest P(r) first, each with its latest F9
+ * selection. Includes the citizen's phone number, so only commander routes may call this (AC14).
  */
 export async function listQueue(now: Date) {
   const { alpha, beta, gamma } = await getSettings();
@@ -60,6 +67,7 @@ export async function listQueue(now: Date) {
     .select()
     .from(rescueRequests)
     .where(inArray(rescueRequests.status, ['pending', 'in_progress']));
+  const picked = await latestSelections(rows.map((r) => r.id));
   return rows
     .map((r) => {
       const on = {
@@ -91,6 +99,8 @@ export async function listQueue(now: Date) {
         createdAt: r.createdAt,
         score,
         band: band(score.total),
+        // PRD F9: the latest selection, so both commanders see where the decision stands.
+        selection: picked.get(r.id) ?? null,
       };
     })
     .sort(byPriority);

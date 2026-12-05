@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import { RequireRole } from '@/auth/RequireRole';
 import { AuditPage } from '@/pages/commander/AuditPage';
 import { MapPage } from '@/pages/commander/MapPage';
-import { QueuePage } from '@/pages/commander/QueuePage';
+import { LiveQueue } from '@/pages/commander/LiveQueue';
 import { TeamsPage } from '@/pages/commander/TeamsPage';
 import { VolunteersPage } from '@/pages/commander/VolunteersPage';
 import { CommandersPage } from '@/pages/admin/CommandersPage';
@@ -27,7 +27,7 @@ const pages: Record<string, ComponentType> = {
   '/volunteer': HomePage,
   '/volunteer/profile': ProfilePage,
   '/volunteer/history': HistoryPage,
-  '/commander/queue': QueuePage,
+  '/commander/queue': LiveQueue,
   '/commander/map': MapPage,
   '/commander/volunteers': VolunteersPage,
   '/commander/teams': TeamsPage,

@@ -14,13 +14,30 @@ import {
   distanceKm,
   shortlistTeams,
   shortlistVolunteers,
+  SHORTLIST,
+  type Point,
   type Ranked,
   type Skill,
   type VolunteerInput,
 } from '../scoring/responder.js';
+import type { Scored } from '../scoring/request.js';
 import { getSettings } from './settings.js';
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** The database or an open transaction, so the decision service can rank inside its own. */
+export type Db = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** One ranked responder as commanders see it: no coordinates, only the distance (AC18). */
+export interface Card {
+  id: string;
+  rank: number;
+  name: string;
+  km: number;
+  skills: { skill: Skill; verified: boolean }[];
+  reason: string;
+  score: Scored;
+}
 
 /**
  * PRD F7/F8: the top-10 volunteer and team shortlists for one request, each with its
@@ -33,23 +50,42 @@ export async function recommend(seq: number, requiredSkills: Skill[] | undefined
   const [request] = await db.select().from(rescueRequests).where(eq(rescueRequests.seq, seq));
   if (!request) return null;
   const required = requiredSkills ?? defaultRequiredSkills(request.hazard);
-  const target = { lat: request.lat, lon: request.lon, requiredSkills: required };
-  const s = await getSettings();
+  const lists = await rankFor(db, request, required, now);
+  await db
+    .update(rescueRequests)
+    .set({ firstRecommendedAt: now })
+    .where(and(eq(rescueRequests.id, request.id), isNull(rescueRequests.firstRecommendedAt)));
+  return { requiredSkills: required, ...lists };
+}
+
+/**
+ * Ranks every eligible volunteer and team for a location (AC6, AC7): the top 10 by default,
+ * all of them with `limit` = Infinity (F9 Modify picks responders outside the shortlist).
+ */
+export async function rankFor(
+  q: Db,
+  at: Point,
+  required: Skill[],
+  now: Date,
+  limit = SHORTLIST,
+): Promise<{ volunteers: Card[]; teams: Card[] }> {
+  const target = { lat: at.lat, lon: at.lon, requiredSkills: required };
+  const s = await getSettings(q);
   const weights = { w1: s.w1, w2: s.w2, w3: s.w3, w4: s.w4, freshnessMinutes: s.freshnessMinutes };
 
   const [profiles, skills, busy, teamRows, caps] = await Promise.all([
-    db
+    q
       .select({ p: volunteerProfiles, name: users.name })
       .from(volunteerProfiles)
       .innerJoin(users, eq(users.id, volunteerProfiles.userId))
       .where(eq(users.active, true)),
-    db.select().from(volunteerSkills),
-    db
+    q.select().from(volunteerSkills),
+    q
       .select({ id: assignments.volunteerId })
       .from(assignments)
       .where(inArray(assignments.status, ['offered', 'accepted'])),
-    db.select().from(teams),
-    db.select().from(teamCapabilities),
+    q.select().from(teams),
+    q.select().from(teamCapabilities),
   ]);
   // ponytail: loads every volunteer and scores in memory; pre-filter in SQL if a Phase 5
   // timing run against the largest scenario takes more than about a second (PLAN.md).
@@ -71,24 +107,20 @@ export async function recommend(seq: number, requiredSkills: Skill[] | undefined
   }));
   const capsOf = (id: string) => caps.filter((c) => c.teamId === id).map((c) => c.skill);
 
-  const vRanked = shortlistVolunteers(target, volunteers, weights, now);
+  const vRanked = shortlistVolunteers(target, volunteers, weights, now, limit);
   const tRanked = shortlistTeams(
     target,
     teamRows.map((t) => ({ ...t, capabilities: capsOf(t.id) })),
     weights,
+    limit,
   );
-
-  await db
-    .update(rescueRequests)
-    .set({ firstRecommendedAt: now })
-    .where(and(eq(rescueRequests.id, request.id), isNull(rescueRequests.firstRecommendedAt)));
 
   const card = (
     r: Ranked,
     name: string,
     km: number,
     chips: { skill: Skill; verified: boolean }[],
-  ) => ({
+  ): Card => ({
     id: r.id,
     rank: r.rank,
     name,
@@ -99,13 +131,12 @@ export async function recommend(seq: number, requiredSkills: Skill[] | undefined
   });
 
   return {
-    requiredSkills: required,
     volunteers: vRanked.map((r) => {
       const { p, name } = profiles.find((x) => x.p.userId === r.id)!;
       return card(
         r,
         name,
-        distanceKm(request, { lat: p.lat!, lon: p.lon! }),
+        distanceKm(at, { lat: p.lat!, lon: p.lon! }),
         skillsOf(r.id)
           .filter((k) => k.status !== 'rejected')
           .map((k) => ({ skill: k.skill, verified: k.status === 'verified' })),
@@ -116,7 +147,7 @@ export async function recommend(seq: number, requiredSkills: Skill[] | undefined
       return card(
         r,
         t.name,
-        distanceKm(request, t),
+        distanceKm(at, t),
         capsOf(t.id).map((skill) => ({ skill, verified: true })),
       );
     }),

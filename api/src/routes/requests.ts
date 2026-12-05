@@ -5,7 +5,7 @@ import { requireRole } from '../auth/middleware.js';
 import { rateLimit } from '../rate-limit.js';
 import { SKILLS } from '../scoring/responder.js';
 import { recommend } from '../services/recommendations.js';
-import { createRequest, FLAGS, listQueue } from '../services/requests.js';
+import { createRequest, FLAGS, listQueue, seqOf } from '../services/requests.js';
 import { validationFailed } from './http.js';
 
 const count = z
@@ -65,8 +65,8 @@ requestsRouter.get(
       validationFailed(res, query.error);
       return;
     }
-    const seq = /^RQ-(\d{1,9})$/.exec(String(req.params.ref))?.[1];
-    const result = seq && (await recommend(Number(seq), query.data.skills, new Date()));
+    const seq = seqOf(String(req.params.ref));
+    const result = seq !== null && (await recommend(seq, query.data.skills, new Date()));
     if (!result) {
       res.status(404).json({ error: { code: 'not_found', message: 'No such request.' } });
       return;
