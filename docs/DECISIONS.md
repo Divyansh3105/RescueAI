@@ -1379,3 +1379,31 @@ Option 1 would lock out a whole carrier's worth of volunteers during a disaster.
 Anyone who knows an account's phone number can keep that account from logging in for up to 15 minutes at a time by sending 10 bad attempts. Sessions already signed in are not affected (they last 12 hours). Counts are in memory, so they reset on a restart and are per instance (the existing `ponytail:` note in `rate-limit.ts`).
 ### Consequences
 `ARCHITECTURE.md`, `AGENTS.md`, `TESTING.md` and `MEMORY.md` updated. Supersedes the "Login has no rate limit yet" trade-off noted in D-052.
+
+## D-058 Two-level decision (F9): implementation choices
+
+### Date
+2026-12-07
+### Status
+Accepted.
+### Context
+Building F9 (`api/src/services/decisions.ts`, the only code path that creates offers or deployments) needed answers the PRD, D-042 and D-050 leave open: what counts as a "modify", what happens to the request while a selection waits, and how the office commander's screen behaves.
+### Options Considered
+For each point below, the chosen option and the obvious alternative.
+### Decision
+- **Select and modify are one route.** A selection is logged as `onsite_modify` when its required skills differ from the hazard default or any responder ranks outside the top 10, otherwise `onsite_select`. The PRD's Modify needs no separate button: the required-skill toggles re-rank in place, and the API accepts any eligible responder, not only the shortlist (the UI only offers the shortlist for now).
+- **One awaiting selection per request.** A second selection, or a reject, while one is awaiting approval gets 409 `selection_pending`. The request row is locked `FOR UPDATE` so two on-site commanders cannot both create one.
+- **Every responder must be eligible when selected** (409 `not_eligible` otherwise). At approval, anyone who stopped being eligible is skipped and named in the response and the approval's audit snapshot (PRD F9 last rule); the rest are dispatched.
+- **Approval effects:** volunteers get an `offered` assignment and `offered_count + 1`; teams get a `deployed` assignment and team status `deployed`; the request moves to In Progress on the first deployment (AC16). A volunteer offer leaves it Pending until acceptance (F10).
+- **All-or-nothing is in the API shape:** the approve body must be empty (`z.strictObject({})`), so no request can name responders (AC22).
+- **Same-account check in the service** (403 `same_account`) as well as the database CHECK, so the case answers cleanly instead of as a 500.
+- **Audit snapshots** hold the cards shown (names, distances, scores, reasons) and never phone numbers or coordinates. The office commander's read-only panel is read from the select entry's snapshot (D-042). A reject is audited against the request (`target_type = 'request'`) with the dismissed shortlist.
+- **The office commander uses the same live queue**, with the "Awaiting approval" filter on by default. The sample office queue (`QueuePage.tsx`) and its sample ranking code were deleted.
+### Reasoning
+Each choice is the smallest one that keeps AC11, AC12, AC16 and AC22 enforceable on the server, with the UI as a view over it.
+### Trade-offs
+Two approvals racing for the same volunteer hit the one-active-assignment index and the second fails with a 500 rather than a 409 (marked `ponytail:` in the code). Approving with every responder skipped still marks the selection approved; the office commander is told no one was dispatched.
+### Consequences
+`AGENTS.md`, `PLAN.md`, `TESTING.md` and `MEMORY.md` updated. DESIGN.md's Modify button is covered by the skill toggles for now.
+### Alternatives Rejected
+A separate modify route (two ways to author a selection); refusing the whole approval when one responder became unavailable (contradicts PRD F9); a separate approvals screen (D-042).
