@@ -2,6 +2,7 @@ import { inArray } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { rescueRequests } from '../db/schema.js';
 import { band, byPriority, priority, severity, type Hazard } from '../scoring/request.js';
+import { assignmentsFor } from './assignments.js';
 import { latestSelections } from './decisions.js';
 import { getSettings } from './settings.js';
 
@@ -67,7 +68,8 @@ export async function listQueue(now: Date) {
     .select()
     .from(rescueRequests)
     .where(inArray(rescueRequests.status, ['pending', 'in_progress']));
-  const picked = await latestSelections(rows.map((r) => r.id));
+  const ids = rows.map((r) => r.id);
+  const [picked, assigned] = await Promise.all([latestSelections(ids), assignmentsFor(ids)]);
   return rows
     .map((r) => {
       const on = {
@@ -101,6 +103,8 @@ export async function listQueue(now: Date) {
         band: band(score.total),
         // PRD F9: the latest selection, so both commanders see where the decision stands.
         selection: picked.get(r.id) ?? null,
+        // PRD F10: every offer and deployment, declines included, for the commanders.
+        assignments: assigned.get(r.id) ?? [],
       };
     })
     .sort(byPriority);

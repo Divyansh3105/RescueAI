@@ -32,7 +32,9 @@ export type Status =
   | 'Offered'
   | 'Accepted'
   | 'Completed'
-  | 'Declined';
+  | 'Declined'
+  | 'Deployed'
+  | 'Withdrawn';
 
 const waiting: Status[] = ['Pending', 'Awaiting approval', 'Sent back', 'Offered'];
 
