@@ -1,16 +1,15 @@
-import { Router, type Response } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
 import { requireRole } from '../auth/middleware.js';
 import { SKILLS } from '../scoring/responder.js';
 import {
   approveSelection,
-  DecisionError,
   rejectRecommendation,
   selectResponders,
   sendBackSelection,
 } from '../services/decisions.js';
 import { seqOf } from '../services/requests.js';
-import { validationFailed } from './http.js';
+import { failed, notFound, validationFailed } from './http.js';
 
 // PRD F9 two-level decision. Level 1 is the on-site commander only, level 2 the office
 // commander only; the roles are exclusive both ways (AC22, D-050).
@@ -44,14 +43,6 @@ const sendBackBody = z.object({
   reason: z.string({ error: 'Give a reason.' }).trim().min(1, 'Give a reason.').max(500),
 });
 
-function failed(res: Response, e: unknown): void {
-  if (!(e instanceof DecisionError)) throw e;
-  res.status(e.status).json({ error: { code: e.code, message: e.message } });
-}
-
-const notFound = (res: Response, what: string) =>
-  res.status(404).json({ error: { code: 'not_found', message: `No such ${what}.` } });
-
 export const decisionsRouter = Router();
 
 decisionsRouter.post(
@@ -61,7 +52,7 @@ decisionsRouter.post(
     const body = selectBody.safeParse(req.body);
     if (!body.success) return validationFailed(res, body.error);
     const seq = seqOf(String(req.params.ref));
-    if (seq === null) return void notFound(res, 'request');
+    if (seq === null) return notFound(res, 'request');
     try {
       res.status(201).json(await selectResponders(res.locals.user!, seq, body.data, new Date()));
     } catch (e) {
@@ -77,7 +68,7 @@ decisionsRouter.post(
     const body = rejectBody.safeParse(req.body ?? {});
     if (!body.success) return validationFailed(res, body.error);
     const seq = seqOf(String(req.params.ref));
-    if (seq === null) return void notFound(res, 'request');
+    if (seq === null) return notFound(res, 'request');
     try {
       await rejectRecommendation(res.locals.user!, seq, body.data, new Date());
       res.status(204).end();
@@ -94,7 +85,7 @@ decisionsRouter.post(
     const body = approveBody.safeParse(req.body ?? {});
     if (!body.success) return validationFailed(res, body.error);
     const id = z.uuid().safeParse(req.params.id);
-    if (!id.success) return void notFound(res, 'selection');
+    if (!id.success) return notFound(res, 'selection');
     try {
       res.json(await approveSelection(res.locals.user!, id.data, new Date()));
     } catch (e) {
@@ -110,7 +101,7 @@ decisionsRouter.post(
     const body = sendBackBody.safeParse(req.body);
     if (!body.success) return validationFailed(res, body.error);
     const id = z.uuid().safeParse(req.params.id);
-    if (!id.success) return void notFound(res, 'selection');
+    if (!id.success) return notFound(res, 'selection');
     try {
       await sendBackSelection(res.locals.user!, id.data, body.data.reason, new Date());
       res.status(204).end();

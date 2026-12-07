@@ -78,6 +78,12 @@ const en = {
   acceptedCount: 'Accepted',
   completedCount: 'Completed',
   sharedOk: 'Location shared.',
+  // F10 (live).
+  sampleLocationNote: 'Location and availability are sample data — not connected yet.',
+  offerWithdrawn: 'The commander withdrew this offer.',
+  actionFailed: 'That did not go through. Check your connection and try again.',
+  siteMap: 'Map of rescue site',
+  openInMaps: 'Open in map',
   // Sign in
   signInTitle: 'Sign in to RescueAI',
   signInIntro:
@@ -209,6 +215,12 @@ const hi: typeof en = {
   acceptedCount: 'स्वीकार किए',
   completedCount: 'पूरे किए',
   sharedOk: 'लोकेशन साझा हो गई।',
+  // F10 (live). Not yet reviewed by a Hindi speaker.
+  sampleLocationNote: 'लोकेशन और उपलब्धता नमूना डेटा हैं — अभी जुड़े नहीं हैं।',
+  offerWithdrawn: 'कमांडर ने यह प्रस्ताव वापस ले लिया।',
+  actionFailed: 'यह नहीं हो पाया। अपना कनेक्शन जाँचें और फिर कोशिश करें।',
+  siteMap: 'बचाव स्थल का नक्शा',
+  openInMaps: 'नक्शे में खोलें',
   signInTitle: 'RescueAI में साइन इन करें',
   signInIntro: 'स्वयंसेवकों और बचाव कमांडरों के लिए। बचाव माँगने के लिए साइन इन की ज़रूरत नहीं है।',
   askRescueLink: 'बिना साइन इन किए बचाव माँगें',

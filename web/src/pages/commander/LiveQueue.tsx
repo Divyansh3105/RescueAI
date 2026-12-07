@@ -1,7 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSession } from '@/auth/session';
-import { PriorityBadge, ScoreBreakdown, StatusBadge } from '@/components/domain';
+import { PriorityBadge, ScoreBreakdown, StatusBadge, type Status } from '@/components/domain';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api';
 import { clock, cn } from '@/lib/utils';
 import { navigate, usePath } from '@/router';
@@ -28,7 +40,28 @@ interface QueueRow {
   score: Scored;
   band: Band;
   selection: Selection | null;
+  assignments: Assigned[];
 }
+
+// PRD F10: every offer and deployment on the request, declines included.
+interface Assigned {
+  id: string;
+  kind: 'team' | 'volunteer';
+  name: string;
+  status: 'offered' | 'accepted' | 'declined' | 'completed' | 'withdrawn' | 'deployed';
+  createdAt: string;
+  respondedAt: string | null;
+  completedAt: string | null;
+}
+
+const assignedStatus: Record<Assigned['status'], Status> = {
+  offered: 'Offered',
+  accepted: 'Accepted',
+  declined: 'Declined',
+  completed: 'Completed',
+  withdrawn: 'Withdrawn',
+  deployed: 'Deployed',
+};
 
 const POLL_MS = 5000; // ARCHITECTURE.md -> API Architecture: polling, about every 5 s.
 
@@ -287,6 +320,8 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
         </p>
       ) : null}
 
+      <Responders r={r} />
+
       {sel?.status === 'awaiting_approval' ? (
         <AwaitingApproval
           requestRef={r.ref}
@@ -298,5 +333,107 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
         <Recommendations requestRef={r.ref} hazard={hazardLabel(r.hazard)} selectable={!office} />
       )}
     </div>
+  );
+}
+
+/**
+ * Who was offered or deployed and where each stands (PRD F10, AC13, AC16). A commander withdraws
+ * an unanswered offer, completes a team's deployment, and resolves or cancels the request once
+ * nothing is active; the API refuses anything else.
+ */
+function Responders({ r }: { r: QueueRow }) {
+  const qc = useQueryClient();
+  const post = useMutation({
+    mutationFn: ({ path, body = {} }: { path: string; body?: object }) =>
+      apiFetch<undefined>(path, { method: 'POST', body: JSON.stringify(body) }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['queue'] }),
+  });
+  const close = (status: 'resolved' | 'cancelled') =>
+    post.mutate({ path: `/api/requests/${r.ref}/close`, body: { status } });
+  const confirm = (status: 'resolved' | 'cancelled', label: string, text: string) => (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant={status === 'resolved' ? 'default' : 'outline'} disabled={post.isPending}>
+          {label}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {label} {r.ref}?
+          </AlertDialogTitle>
+          <AlertDialogDescription>{text}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep open</AlertDialogCancel>
+          <AlertDialogAction onClick={() => close(status)}>{label}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
+  return (
+    <section className="space-y-3">
+      <h3 className="text-base font-semibold">Responders</h3>
+      {r.assignments.length === 0 ? (
+        <p className="text-muted-foreground">No one has been offered or deployed yet.</p>
+      ) : (
+        <ul className="divide-y rounded-lg border">
+          {r.assignments.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
+              <span className="font-medium">{a.name}</span>
+              <span className="text-muted-foreground text-sm">
+                {a.kind === 'team' ? 'Team' : 'Volunteer'}
+              </span>
+              <StatusBadge status={assignedStatus[a.status]} />
+              <time
+                className="text-muted-foreground text-sm tabular-nums"
+                dateTime={a.completedAt ?? a.respondedAt ?? a.createdAt}
+              >
+                {clock(a.completedAt ?? a.respondedAt ?? a.createdAt)}
+              </time>
+              <span className="ml-auto">
+                {a.status === 'offered' && a.kind === 'volunteer' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={post.isPending}
+                    onClick={() => post.mutate({ path: `/api/assignments/${a.id}/withdraw` })}
+                  >
+                    Withdraw offer
+                  </Button>
+                )}
+                {a.status === 'deployed' && (
+                  <Button
+                    size="sm"
+                    disabled={post.isPending}
+                    onClick={() => post.mutate({ path: `/api/assignments/${a.id}/complete` })}
+                  >
+                    Mark team done
+                  </Button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {post.error && (
+        <p role="alert" className="text-destructive text-sm">
+          {post.error instanceof ApiError ? post.error.message : 'Something went wrong.'}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {confirm(
+          'resolved',
+          'Mark resolved',
+          'The request leaves the queue as Resolved. This is logged and cannot be undone.',
+        )}
+        {confirm(
+          'cancelled',
+          'Cancel request',
+          'The request leaves the queue as Cancelled, for a duplicate or false request. This is logged and cannot be undone.',
+        )}
+      </div>
+    </section>
   );
 }

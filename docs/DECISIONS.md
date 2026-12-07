@@ -1407,3 +1407,30 @@ Two approvals racing for the same volunteer hit the one-active-assignment index 
 `AGENTS.md`, `PLAN.md`, `TESTING.md` and `MEMORY.md` updated. DESIGN.md's Modify button is covered by the skill toggles for now.
 ### Alternatives Rejected
 A separate modify route (two ways to author a selection); refusing the whole approval when one responder became unavailable (contradicts PRD F9); a separate approvals screen (D-042).
+
+## D-059 Assignments (F10): implementation choices
+
+### Date
+2026-12-07
+### Status
+Accepted.
+### Context
+Building F10 (`api/src/services/assignments.ts`) needed answers the PRD leaves open: what the volunteer sees of the request, who may complete what, and when a request may be closed.
+### Options Considered
+For each point below, the chosen option and the obvious alternative.
+### Decision
+- **The volunteer sees hazard, counts, vulnerability flags, needed skills (with their own verified state) and distance**, and the exact location only after accepting (AC14). Never the citizen's phone, name or free-text description, which could hold either (AC18).
+- **Another volunteer's assignment answers 404, not 403**, so ids leak nothing.
+- **A volunteer completes only their own accepted assignment; a commander completes only a team's deployment.** A commander cannot complete for a volunteer, so the completed count behind Reliability always comes from the volunteer.
+- **Withdraw is for an unanswered offer only**, raises `withdrawn_count` (so it doesn't count against the volunteer, PRD F7) and does not set `responded_at`.
+- **A request is In Progress on the first acceptance** (or deployment, D-058); a decline leaves it Pending and assignable.
+- **Resolve or cancel is refused (409 `still_active`) while any assignment is offered, accepted or deployed, or a selection is awaiting approval**, so nothing is left dangling on a closed request.
+- **Audit:** `offer_accept`, `offer_decline`, `offer_withdraw`, and `status_change` for completion and closing, each in the same transaction as the change.
+### Reasoning
+Each is the smallest rule that keeps AC13-AC16 and AC18 enforceable on the server.
+### Trade-offs
+Closing needs every assignment settled first, which is one more step for a commander in a hurry; cancelling a request with an accepted volunteer means completing or (for an offer) withdrawing first. The volunteer's map loads OpenStreetMap tiles, so it needs a connection, like the commander map.
+### Consequences
+`AGENTS.md`, `PLAN.md`, `TESTING.md` and `MEMORY.md` updated.
+### Alternatives Rejected
+Commanders completing volunteer assignments (Reliability would no longer be the volunteer's own record); closing a request and auto-withdrawing what is active (silent side effects on volunteers).
