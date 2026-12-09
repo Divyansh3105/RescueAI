@@ -8,6 +8,7 @@ import {
   listCommanders,
   setCommanderActive,
 } from '../services/admin.js';
+import { getWeights, setWeights } from '../services/settings.js';
 import { validationFailed } from './http.js';
 
 const createBody = z.object({
@@ -69,4 +70,57 @@ adminCommandersRouter.patch('/:id', async (req, res) => {
     return;
   }
   res.json({ user });
+});
+
+// PRD F7 / AC10 / D-054. Each group sums to 1 (within 0.001, as the web form checks), and
+// w1 + w2 > 0 because the team score divides by it.
+const weight = z
+  .number({ error: 'Enter a number between 0 and 1.' })
+  .min(0, 'Enter a number between 0 and 1.')
+  .max(1, 'Enter a number between 0 and 1.');
+const sumsToOne = (...v: number[]) => Math.abs(v.reduce((a, b) => a + b, 0) - 1) <= 0.001;
+
+const weightsBody = z
+  .object({
+    w1: weight,
+    w2: weight,
+    w3: weight,
+    w4: weight,
+    alpha: weight,
+    beta: weight,
+    gamma: weight,
+    freshnessMinutes: z
+      .number({ error: 'Enter a whole number of minutes, 1 or more.' })
+      .int('Enter a whole number of minutes, 1 or more.')
+      .min(1, 'Enter a whole number of minutes, 1 or more.')
+      .max(10_080, 'Use at most 10080 minutes (one week).'),
+  })
+  .refine((b) => sumsToOne(b.w1, b.w2, b.w3, b.w4), {
+    path: ['w1'],
+    message: 'w1 to w4 must add up to 1.',
+  })
+  .refine((b) => sumsToOne(b.alpha, b.beta, b.gamma), {
+    path: ['alpha'],
+    message: 'α, β and γ must add up to 1.',
+  })
+  .refine((b) => b.w1 + b.w2 > 0, {
+    path: ['w2'],
+    message: 'w1 and w2 cannot both be 0: the team score divides by w1 + w2.',
+  });
+
+// Admin only: AC18 "only the Admin can change weights".
+export const adminWeightsRouter = Router();
+adminWeightsRouter.use(requireRole('admin'));
+
+adminWeightsRouter.get('/', async (_req, res) => {
+  res.json({ weights: await getWeights() });
+});
+
+adminWeightsRouter.put('/', async (req, res) => {
+  const parsed = weightsBody.safeParse(req.body);
+  if (!parsed.success) {
+    validationFailed(res, parsed.error);
+    return;
+  }
+  res.json({ weights: await setWeights(parsed.data) });
 });
