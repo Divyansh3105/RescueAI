@@ -97,6 +97,13 @@ Session 2026-12-09 (Admin weights, AC10, before the Dec 12 evaluation):
 - **Web:** `admin/WeightsPage.tsx` loads and saves through the API; the sample note is gone. The saved/error message sits next to the Save button.
 - **Checked by hand** in the preview browser with a throwaway Admin (phone 9000000094, deactivated afterwards): saved w1 0.4 / w2 0.1, the dev DB row changed, saved back to 0.25. The dev settings row was then reset to exact thirds for α, β, γ.
 
+Session 2026-12-09, later (citizen map pin, F1; found while testing the live site):
+- **Bug found live:** a citizen who refused location permission was told to "pick your place on the map", but there was no map and a location is required, so they could not send a request.
+- **Web:** `citizen/MapPicker.tsx`, opened by a "Choose on the map" button, and opened automatically when GPS is refused. Tap the map to drop a pin, tap again to move it; "Use the centre of the map" is the keyboard route (arrow keys pan). Shows the chosen coordinates in text, with no accuracy figure because a pin has none. Five new `en`/`hi` strings (`chooseOnMap`, `hideMap`, `mapHelp`, `mapLabel`, `useMapCentre`); **the Hindi is unreviewed**.
+- **Not dragging the pin on purpose:** the browser tool cannot produce a real drag, so it could not be checked; tap-to-move was.
+- **Bundle fix on the way:** `volunteer/HomePage.tsx` imported Leaflet directly (F10), so Leaflet sat in the main bundle every citizen downloads. `SiteMap` moved to `volunteer/SiteMap.tsx` and loads lazily. Main bundle 617 kB to 468 kB (188 kB to 143 kB gzipped); Leaflet is a separate 43 kB gzipped chunk loaded only when a map opens.
+- **Checked by hand** in the preview browser against the local API: tap and re-tap move one pin, a tap on the pin reaches the map, the keyboard button takes the map centre, the request posts the pin's coordinates and returns a reference ID, GPS refusal opens the map. **Not checked:** the volunteer's site map after the lazy-load change (the build and type-check pass), a real touch device, and the deployed site.
+
 ## Currently In Progress
 
 - Admin weights API and page (AC10): done and tested on `main`'s working tree, not committed yet.
@@ -173,7 +180,7 @@ Session 2026-12-09 (Admin weights, AC10, before the Dec 12 evaluation):
 
 0a. **Request slice merged (PR #7).** Still to check on the deployed site: submit a request, sign in as the on-site commander (phone 9000000002), see it in the queue, and check `X-Forwarded-For` once to confirm `trust proxy = 1` gives the citizen's IP, not Render's.
 0b. ~~**Code owed by D-054.**~~ Done: the web form and scoring functions on 2026-11-14, the Admin weights API on 2026-12-09.
-0c. **Owed by the slice:** Hindi review of the four new strings (`sending`, `sendFailed`, `rateLimited`, `countsBad`); map pin on the citizen form (F1); the office commander's queue is still sample data.
+0c. **Owed by the slice:** Hindi review of the four new strings (`sending`, `sendFailed`, `rateLimited`, `countsBad`); ~~map pin on the citizen form (F1)~~ (done 2026-12-09, see below); the office commander's queue is still sample data.
 0. **3rd evaluation on 2026-12-12.** F7-F10 are live: the whole loop from request to resolved. Re-seed (locally and on Neon) right before the demo, and drop and recreate the local `rescueai` database first for a clean one (test requests RQ-1001/RQ-1002 and deactivated test accounts are in it). Still sample: volunteer registration, location and availability (F2-F4), the commander map (F11), Admin password reset (AC25), audit log view (F13), CSV export (F14).
 0d. **Connect screens one feature at a time**, deleting their use of `web/src/sample/`. The tables are done (D-056). The scoring core is done (`api/src/scoring/responder.ts`, merged as PR #9), and the queue reads α, β, γ from the settings row (2026-11-14, AC10 test). The Admin commander routes and page are done (2026-11-14, branch `feat/admin-commanders`): no phone number in the Admin's list, deactivation ends the commander's sessions, and creating and deactivating are **not** audited because F13 doesn't list them. The seed now also creates five more volunteers (9000000005-9), every volunteer's profile and skills, and three teams; each volunteer exercises a different part of the F7 ranking (2026-11-14, branch `feat/seed-responders`). Still open from Phase 2: an Admin weights API to connect the form, and ownership checks once volunteer routes exist. Then Phase 3, which is behind: F2-F4, F7 and the F9 decision service.
 
