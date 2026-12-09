@@ -7,6 +7,12 @@ const en = {
   location: 'Your location (required)',
   useLocation: 'Use my location',
   locating: 'Finding location…',
+  chooseOnMap: 'Choose on the map',
+  hideMap: 'Hide the map',
+  mapHelp:
+    'Tap the map to drop a pin on your location. Tap again to move it. With a keyboard, move the map with the arrow keys and use the button below it.',
+  mapLabel: 'Map for choosing your location',
+  useMapCentre: 'Use the centre of the map',
   locationSet: 'Location set',
   locationDenied:
     'Location permission was refused. Allow it in your browser settings, or pick your place on the map.',
@@ -148,6 +154,12 @@ const hi: typeof en = {
   location: 'आपकी लोकेशन (ज़रूरी)',
   useLocation: 'मेरी लोकेशन लें',
   locating: 'लोकेशन ढूँढ रहे हैं…',
+  chooseOnMap: 'नक्शे पर चुनें',
+  hideMap: 'नक्शा छिपाएँ',
+  mapHelp:
+    'अपनी जगह पर पिन लगाने के लिए नक्शे को छुएँ। पिन बदलने के लिए दोबारा छुएँ। कीबोर्ड से तीर वाली कुंजियों से नक्शा हिलाएँ और उसके नीचे का बटन दबाएँ।',
+  mapLabel: 'अपनी लोकेशन चुनने के लिए नक्शा',
+  useMapCentre: 'नक्शे का केंद्र चुनें',
   locationSet: 'लोकेशन मिल गई',
   locationDenied: 'लोकेशन की अनुमति नहीं मिली। ब्राउज़र सेटिंग में अनुमति दें, या नक्शे पर अपनी जगह चुनें।',
   locationMissing: 'अपनी लोकेशन साझा करें ताकि बचाव दल आप तक पहुँच सके।',

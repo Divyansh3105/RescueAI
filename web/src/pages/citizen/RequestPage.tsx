@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,11 @@ import type { Dict } from '@/i18n/dictionaries';
 import { useLang } from '@/i18n/use-lang';
 import { CitizenShell } from '@/shells/CitizenShell';
 
-type Coords = { lat: number; lon: number; accuracy: number };
+// accuracy is only known for a GPS fix; a pin dropped on the map has none.
+type Coords = { lat: number; lon: number; accuracy?: number };
+
+// Leaflet is a large download, so it loads only once a citizen opens the map.
+const MapPicker = lazy(() => import('./MapPicker').then((m) => ({ default: m.MapPicker })));
 type Errors = Partial<Record<'location' | 'hazard' | 'phone', keyof Dict>>;
 
 const flagKeys = ['children', 'elderly', 'injuredFlag', 'disability'] as const;
@@ -23,6 +27,7 @@ export function RequestPage() {
 
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locState, setLocState] = useState<'idle' | 'busy' | 'denied'>('idle');
+  const [mapOpen, setMapOpen] = useState(false);
   const [hazard, setHazard] = useState<'flood' | 'landslide' | ''>('');
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
@@ -83,7 +88,10 @@ export function RequestPage() {
         setLocState('idle');
         recheck({ coords: c });
       },
-      () => setLocState('denied'),
+      () => {
+        setLocState('denied');
+        setMapOpen(true);
+      },
       { enableHighAccuracy: true, timeout: 15000 },
     );
   }
@@ -175,10 +183,39 @@ export function RequestPage() {
           >
             {locState === 'busy' ? t.locating : t.useLocation}
           </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            onClick={() => setMapOpen((open) => !open)}
+            aria-expanded={mapOpen}
+            aria-controls="location-map"
+            className="w-full"
+          >
+            {mapOpen ? t.hideMap : t.chooseOnMap}
+          </Button>
+          {mapOpen && (
+            <div id="location-map" className="space-y-2">
+              <p className="text-muted-foreground text-sm">{t.mapHelp}</p>
+              <Suspense fallback={<div className="bg-muted h-72 rounded-md border" />}>
+                <MapPicker
+                  start={coords}
+                  label={t.mapLabel}
+                  centreLabel={t.useMapCentre}
+                  onPick={(lat, lon) => {
+                    const c = { lat, lon };
+                    setCoords(c);
+                    setLocState('idle');
+                    recheck({ coords: c });
+                  }}
+                />
+              </Suspense>
+            </div>
+          )}
           {coords && (
             <p className="text-sm text-green-700 tabular-nums">
-              ✓ {t.locationSet}: {coords.lat.toFixed(5)}, {coords.lon.toFixed(5)} (±
-              {coords.accuracy} m)
+              ✓ {t.locationSet}: {coords.lat.toFixed(5)}, {coords.lon.toFixed(5)}
+              {coords.accuracy !== undefined && ` (±${coords.accuracy} m)`}
             </p>
           )}
           {locState === 'denied' && (
