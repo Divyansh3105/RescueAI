@@ -110,6 +110,11 @@ Session 2026-12-10 (audit log view, F13):
 - **Checked by hand** in the preview browser as a throwaway Admin (phone 9000000091, deactivated afterwards): seven real entries, request references shown, snapshot expands. **Side effect in the local dev DB:** the existing throwaway volunteer on phone 9000000093 had its password changed to a test value by mistake; it is a test account.
 - **Not done:** no filters or paging (200 newest), and the severity override, skill verification, location request and password reset entries do not exist yet because those features are not built.
 
+Session 2026-12-10, later (Admin password reset, AC25):
+- **API:** `GET /api/admin/users` (id, name, role, active; no phone) and `POST /api/admin/users/:id/reset-password` in `routes/admin.ts` / `services/admin.ts`: random 10-character password returned once, bcrypt hash stored, the target's sessions deleted, a `password_reset` audit entry (the password and phone are in no snapshot). The Admin cannot reset their own account (400 `self_reset`). 4 integration tests in `routes/users.test.ts`.
+- **Web:** `admin/UsersPage.tsx` loads and resets through the API; the sample accounts are deleted. The audit page shows the target user's name for these entries.
+- **Checked by hand** in the preview browser (throwaway Admin 9000000091 and volunteer 9000000090, both deactivated afterwards): reset showed a temporary password once.
+
 ## Currently In Progress
 
 - Audit log view (F13): done and tested in the working tree, not committed yet. Admin weights (AC10) was merged as PR #17.

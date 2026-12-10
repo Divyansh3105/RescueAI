@@ -46,6 +46,11 @@ const roles: Record<string, string> = {
   admin: 'Admin',
 };
 
+const target = (e: Entry) =>
+  e.request ??
+  (e.targetType === 'user' ? (e.snapshot as { user?: string })?.user : null) ??
+  e.targetId;
+
 const stamp = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', {
     dateStyle: 'medium',
@@ -109,7 +114,7 @@ export function AuditPage() {
                         </details>
                       )}
                     </TableCell>
-                    <TableCell>{e.request ?? e.targetId}</TableCell>
+                    <TableCell>{target(e)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
