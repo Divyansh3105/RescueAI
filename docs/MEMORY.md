@@ -1,6 +1,6 @@
 # Project Memory
 
-_Last updated: 2026-12-09 (Admin weights API and page; F10 merged as PR #16, F9 as PR #15, F7 + F8 as PR #14). Update this after every meaningful session and delete anything that's out of date._
+_Last updated: 2026-12-10 (audit log view, F13; Admin weights API and page; F10 merged as PR #16, F9 as PR #15, F7 + F8 as PR #14). Update this after every meaningful session and delete anything that's out of date._
 
 ## Current Status
 
@@ -104,9 +104,15 @@ Session 2026-12-09, later (citizen map pin, F1; found while testing the live sit
 - **Bundle fix on the way:** `volunteer/HomePage.tsx` imported Leaflet directly (F10), so Leaflet sat in the main bundle every citizen downloads. `SiteMap` moved to `volunteer/SiteMap.tsx` and loads lazily. Main bundle 617 kB to 468 kB (188 kB to 143 kB gzipped); Leaflet is a separate 43 kB gzipped chunk loaded only when a map opens.
 - **Checked by hand** in the preview browser against the local API: tap and re-tap move one pin, a tap on the pin reaches the map, the keyboard button takes the map centre, the request posts the pin's coordinates and returns a reference ID, GPS refusal opens the map. **Not checked:** the volunteer's site map after the lazy-load change (the build and type-check pass), a real touch device, and the deployed site.
 
+Session 2026-12-10 (audit log view, F13):
+- **API:** `GET /api/audit` in `routes/audit.ts` (on-site, office and Admin; newest 200, actor name and role joined, the request reference resolved for selection and assignment entries, snapshot returned as stored). Read-only: no write route exists, and the append-only triggers (AC17) are untouched. 3 integration tests (F13 read and order, AC18, no mutating route).
+- **Web:** `commander/AuditPage.tsx` (shared by `/commander/audit` and `/admin/audit`) loads it and polls every 5 s; each entry expands to "What was shown at the time". The sample audit data was deleted.
+- **Checked by hand** in the preview browser as a throwaway Admin (phone 9000000091, deactivated afterwards): seven real entries, request references shown, snapshot expands. **Side effect in the local dev DB:** the existing throwaway volunteer on phone 9000000093 had its password changed to a test value by mistake; it is a test account.
+- **Not done:** no filters or paging (200 newest), and the severity override, skill verification, location request and password reset entries do not exist yet because those features are not built.
+
 ## Currently In Progress
 
-- Admin weights API and page (AC10): done and tested on `main`'s working tree, not committed yet.
+- Audit log view (F13): done and tested in the working tree, not committed yet. Admin weights (AC10) was merged as PR #17.
 
 ## Known Problems
 
@@ -181,7 +187,7 @@ Session 2026-12-09, later (citizen map pin, F1; found while testing the live sit
 0a. **Request slice merged (PR #7).** Still to check on the deployed site: submit a request, sign in as the on-site commander (phone 9000000002), see it in the queue, and check `X-Forwarded-For` once to confirm `trust proxy = 1` gives the citizen's IP, not Render's.
 0b. ~~**Code owed by D-054.**~~ Done: the web form and scoring functions on 2026-11-14, the Admin weights API on 2026-12-09.
 0c. **Owed by the slice:** Hindi review of the four new strings (`sending`, `sendFailed`, `rateLimited`, `countsBad`); ~~map pin on the citizen form (F1)~~ (done 2026-12-09, see below); the office commander's queue is still sample data.
-0. **3rd evaluation on 2026-12-12.** F7-F10 are live: the whole loop from request to resolved. Re-seed (locally and on Neon) right before the demo, and drop and recreate the local `rescueai` database first for a clean one (test requests RQ-1001/RQ-1002 and deactivated test accounts are in it). Still sample: volunteer registration, location and availability (F2-F4), the commander map (F11), Admin password reset (AC25), audit log view (F13), CSV export (F14).
+0. **3rd evaluation on 2026-12-12.** F7-F10 are live: the whole loop from request to resolved. Re-seed (locally and on Neon) right before the demo, and drop and recreate the local `rescueai` database first for a clean one (test requests RQ-1001/RQ-1002 and deactivated test accounts are in it). Still sample: volunteer registration, location and availability (F2-F4), the commander map (F11), Admin password reset (AC25), CSV export (F14).
 0d. **Connect screens one feature at a time**, deleting their use of `web/src/sample/`. The tables are done (D-056). The scoring core is done (`api/src/scoring/responder.ts`, merged as PR #9), and the queue reads α, β, γ from the settings row (2026-11-14, AC10 test). The Admin commander routes and page are done (2026-11-14, branch `feat/admin-commanders`): no phone number in the Admin's list, deactivation ends the commander's sessions, and creating and deactivating are **not** audited because F13 doesn't list them. The seed now also creates five more volunteers (9000000005-9), every volunteer's profile and skills, and three teams; each volunteer exercises a different part of the F7 ranking (2026-11-14, branch `feat/seed-responders`). Still open from Phase 2: an Admin weights API to connect the form, and ownership checks once volunteer routes exist. Then Phase 3, which is behind: F2-F4, F7 and the F9 decision service.
 
 1. **Write Progress Report 1 (due Oct 7)** - the most urgent item. The UI prototype and the new scenario reference data can both go in it.

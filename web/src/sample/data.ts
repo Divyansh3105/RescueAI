@@ -363,52 +363,6 @@ export interface Recommendation {
   score: Scored;
 }
 
-export interface AuditEntry {
-  at: string;
-  actor: string;
-  role: string;
-  action: string;
-  target: string;
-}
-
-export const auditLog: AuditEntry[] = [
-  {
-    at: '2026-10-26 14:05',
-    actor: 'Insp. Anil Rawat',
-    role: 'On-site commander',
-    action: 'Selected 2 responders, sent for approval',
-    target: 'RQ-4821',
-  },
-  {
-    at: '2026-10-26 13:58',
-    actor: 'Insp. Anil Rawat',
-    role: 'On-site commander',
-    action: 'Verified skill First Aid',
-    target: 'Ankit Rawat',
-  },
-  {
-    at: '2026-10-26 13:40',
-    actor: 'Dy. Cmdt. Priya Sharma',
-    role: 'Office commander',
-    action: 'Asked volunteers to share location',
-    target: 'All volunteers',
-  },
-  {
-    at: '2026-10-26 12:10',
-    actor: 'Admin',
-    role: 'Admin',
-    action: 'Changed scoring weights',
-    target: 'Settings',
-  },
-  {
-    at: '2026-10-26 09:02',
-    actor: 'Admin',
-    role: 'Admin',
-    action: 'Created commander account',
-    target: 'Insp. Anil Rawat',
-  },
-];
-
 export interface Account {
   id: string;
   name: string;
