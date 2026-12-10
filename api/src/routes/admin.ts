@@ -6,6 +6,8 @@ import {
   COMMANDER_ROLES,
   createCommander,
   listCommanders,
+  listUsers,
+  resetPassword,
   setCommanderActive,
 } from '../services/admin.js';
 import { getWeights, setWeights } from '../services/settings.js';
@@ -123,4 +125,32 @@ adminWeightsRouter.put('/', async (req, res) => {
     return;
   }
   res.json({ weights: await setWeights(parsed.data) });
+});
+
+// AC25 / D-051: the Admin resets any other user's password; the temporary one is shown once.
+export const adminUsersRouter = Router();
+adminUsersRouter.use(requireRole('admin'));
+
+adminUsersRouter.get('/', async (_req, res) => {
+  res.json({ users: await listUsers() });
+});
+
+adminUsersRouter.post('/:id/reset-password', async (req, res) => {
+  const id = z.uuid().safeParse(req.params.id);
+  if (!id.success) {
+    res.status(404).json({ error: { code: 'not_found', message: 'No such user.' } });
+    return;
+  }
+  if (id.data === res.locals.user!.id) {
+    res.status(400).json({
+      error: { code: 'self_reset', message: 'Ask another Admin, or change it after signing in.' },
+    });
+    return;
+  }
+  const result = await resetPassword(res.locals.user!.id, id.data);
+  if (!result) {
+    res.status(404).json({ error: { code: 'not_found', message: 'No such user.' } });
+    return;
+  }
+  res.json(result);
 });

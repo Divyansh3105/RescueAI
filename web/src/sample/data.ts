@@ -363,41 +363,6 @@ export interface Recommendation {
   score: Scored;
 }
 
-export interface Account {
-  id: string;
-  name: string;
-  phone: string;
-  role: 'Volunteer' | 'On-site commander' | 'Office commander' | 'Admin';
-  active: boolean;
-}
-
-// Synthetic accounts for the Admin screens. Phone numbers are fake (9000… range).
-export const accounts: Account[] = [
-  {
-    id: 'u1',
-    name: 'Insp. Anil Rawat',
-    phone: '9000001001',
-    role: 'On-site commander',
-    active: true,
-  },
-  {
-    id: 'u2',
-    name: 'Dy. Cmdt. Priya Sharma',
-    phone: '9000001002',
-    role: 'Office commander',
-    active: true,
-  },
-  {
-    id: 'u3',
-    name: 'SI Mohan Bisht',
-    phone: '9000001003',
-    role: 'On-site commander',
-    active: false,
-  },
-  { id: 'u4', name: 'Ankit Rawat', phone: '9000002001', role: 'Volunteer', active: true },
-  { id: 'u5', name: 'Pooja Negi', phone: '9000002002', role: 'Volunteer', active: true },
-];
-
 export interface ServiceRecord {
   id: string;
   date: string;

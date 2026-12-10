@@ -1,5 +1,5 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { SampleDataNote } from '@/components/SampleDataNote';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,16 +23,50 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { accounts } from '@/sample/data';
+import { ApiError, apiFetch } from '@/lib/api';
 import { CommanderShell } from '@/shells/CommanderShell';
 
-/** Admin password reset (PRD AC25, D-051). Sample only: the shown password is made up. */
+interface User {
+  id: string;
+  name: string;
+  role: string;
+  active: boolean;
+}
+
+const roles: Record<string, string> = {
+  volunteer: 'Volunteer',
+  onsite_commander: 'On-site commander',
+  office_commander: 'Office commander',
+  admin: 'Admin',
+};
+
+const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong.');
+
+/** Admin password reset (PRD AC25, D-051). GET /api/admin/users, POST .../reset-password. */
 export function UsersPage() {
   const [query, setQuery] = useState('');
   const [reset, setReset] = useState<{ name: string; temp: string } | null>(null);
+  const [error, setError] = useState('');
+  const users = useQuery({
+    queryKey: ['users'],
+    queryFn: () => apiFetch<{ users: User[] }>('/api/admin/users').then((r) => r.users),
+  });
+  const doReset = useMutation({
+    mutationFn: (u: User) =>
+      apiFetch<{ temporaryPassword: string }>(`/api/admin/users/${u.id}/reset-password`, {
+        method: 'POST',
+      }),
+    onSuccess: (r, u) => {
+      setError('');
+      setReset({ name: u.name, temp: r.temporaryPassword });
+    },
+    onError: (e) => {
+      setReset(null);
+      setError(messageOf(e));
+    },
+  });
   const q = query.trim().toLowerCase();
-  // ponytail: in-memory filter over sample rows; the API search replaces it.
-  const rows = accounts.filter((a) => !q || a.name.toLowerCase().includes(q));
+  const rows = (users.data ?? []).filter((a) => !q || a.name.toLowerCase().includes(q));
 
   return (
     <CommanderShell
@@ -40,7 +74,16 @@ export function UsersPage() {
       description="Reset a forgotten password. The temporary password is shown once."
     >
       <div className="max-w-4xl space-y-4 px-4 pb-6 lg:px-6">
-        <SampleDataNote />
+        {error && (
+          <p role="alert" className="text-red-700">
+            {error}
+          </p>
+        )}
+        {users.error && (
+          <p role="alert" className="text-red-700">
+            {messageOf(users.error)}
+          </p>
+        )}
         {reset && (
           <Alert>
             <AlertTitle>Temporary password for {reset.name}</AlertTitle>
@@ -48,7 +91,7 @@ export function UsersPage() {
               <p className="font-mono text-lg tracking-wider">{reset.temp}</p>
               <p>
                 This password is shown only once. Read it to the user now; they should change it
-                after signing in. (Sample: nothing was changed.)
+                after signing in.
               </p>
               <Button variant="outline" onClick={() => setReset(null)}>
                 Done
@@ -72,7 +115,14 @@ export function UsersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.length === 0 && (
+              {users.isPending && (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-muted-foreground">
+                    Loading users…
+                  </TableCell>
+                </TableRow>
+              )}
+              {users.data && rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={3} className="text-muted-foreground">
                     No users match.
@@ -82,7 +132,10 @@ export function UsersPage() {
               {rows.map((a) => (
                 <TableRow key={a.id}>
                   <TableCell className="font-medium">{a.name}</TableCell>
-                  <TableCell>{a.role}</TableCell>
+                  <TableCell>
+                    {roles[a.role] ?? a.role}
+                    {!a.active && <span className="text-muted-foreground"> (deactivated)</span>}
+                  </TableCell>
                   <TableCell className="text-right">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
@@ -100,9 +153,7 @@ export function UsersPage() {
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => setReset({ name: a.name, temp: 'SAMPLE-0000' })}
-                          >
+                          <AlertDialogAction onClick={() => doReset.mutate(a)}>
                             Reset password
                           </AlertDialogAction>
                         </AlertDialogFooter>
