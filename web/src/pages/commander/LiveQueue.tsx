@@ -67,6 +67,52 @@ const POLL_MS = 5000; // ARCHITECTURE.md -> API Architecture: polling, about eve
 
 const waited = (m: number) =>
   m < 60 ? `${String(m)} min` : `${String(Math.floor(m / 60))} h ${String(m % 60)} min`;
+/** Plain-language reasons behind each factor, so the commander need not decode the table. */
+function PriorityReason({ r, minutes }: { r: QueueRow; minutes: number }) {
+  const trapped = r.trapped ?? 0;
+  const injured = r.injured ?? 0;
+  const drivers = [
+    trapped > 0 && `${String(trapped)} trapped`,
+    injured > 0 && `${String(injured)} injured`,
+    r.hazard === 'landslide' && 'landslide (adds 1: more likely to worsen)',
+  ].filter(Boolean);
+  const [sev, , wait] = r.score.factors;
+  const top = [...r.score.factors].sort((a, b) => b.contribution - a.contribution)[0]!;
+  const gap =
+    r.band === 'Normal' ? 0.5 - r.score.total : r.band === 'High' ? 0.7 - r.score.total : 0;
+  return (
+    <div className="space-y-1">
+      <p>
+        <strong>{r.band} priority.</strong>{' '}
+        {top.contribution > 0
+          ? `The biggest driver is ${top.name.toLowerCase()}.`
+          : 'Nothing reported so far raises it, so it is ranked only by order of arrival.'}
+        {gap > 0 &&
+          ` It needs ${gap.toFixed(2)} more points to reach ${r.band === 'Normal' ? 'High' : 'Critical'}.`}
+      </p>
+      <ul className="text-muted-foreground list-disc space-y-0.5 pl-5">
+        <li>
+          <strong className="text-foreground">Severity {r.severity} of 5:</strong>{' '}
+          {drivers.length ? drivers.join(', ') : 'no one reported trapped or injured'}.
+          {sev && sev.value === 0 && ' Severity 1 is the lowest, so it adds nothing yet.'}
+        </li>
+        <li>
+          <strong className="text-foreground">Vulnerability {r.flags.length} of 4:</strong>{' '}
+          {r.flags.length
+            ? `${r.flags.join(', ')} reported; each group adds a quarter.`
+            : 'no children, elderly, injured or disabled people reported.'}
+        </li>
+        <li>
+          <strong className="text-foreground">Waiting {waited(minutes)}:</strong>{' '}
+          {wait && wait.value >= 1
+            ? 'at the 60-minute maximum, so it gets the full waiting score.'
+            : 'the score grows until 60 minutes so older requests are not left behind.'}
+        </li>
+      </ul>
+    </div>
+  );
+}
+
 const minutesSince = (iso: string) =>
   Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
 const hazardLabel = (h: QueueRow['hazard']) => (h === 'flood' ? 'Flood' : 'Landslide');
@@ -298,10 +344,7 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
 
       <section className="space-y-2">
         <h3 className="text-base font-semibold">Why this priority</h3>
-        <ScoreBreakdown
-          reason={`Severity ${String(r.severity)} from the rule table, ${String(r.flags.length)} of 4 vulnerability flags, waiting ${waited(minutes)}.`}
-          score={r.score}
-        />
+        <ScoreBreakdown reason={<PriorityReason r={r} minutes={minutes} />} score={r.score} />
       </section>
 
       {justDecided ? (
