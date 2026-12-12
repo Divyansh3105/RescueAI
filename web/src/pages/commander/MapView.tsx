@@ -76,7 +76,7 @@ export function MapView({
       const b = band(priority(r).total);
       const sel = r.id === selectedId;
       if (sel) {
-        // PRD F7: volunteers beyond 25 km get zero proximity.
+        // PRD F7 (D-060): volunteers beyond 25 km are not recommended.
         L.circle([r.lat, r.lon], {
           radius: 25000,
           color: '#1d4ed8' /* --primary; Leaflet paths need a literal */,
@@ -151,7 +151,7 @@ export function MapView({
                 {sel.trapped} trapped · {sel.injured} injured · {sel.minutesAgo} min ago
               </p>
               <p className="text-muted-foreground text-xs">
-                The dashed circle is the 25 km proximity radius.
+                The dashed circle is the 25 km radius; volunteers outside it are not recommended.
               </p>
               <Button onClick={() => onOpen(sel.id)}>Open in queue</Button>
             </div>

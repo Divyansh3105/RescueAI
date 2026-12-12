@@ -124,12 +124,17 @@ export function Recommendations({
   requestRef,
   hazard,
   selectable,
+  onSent,
 }: {
   requestRef: string;
   hazard: string;
   selectable: boolean;
+  /** Told what was sent, so the request detail can keep saying it once this list is replaced. */
+  onSent?: (message: string) => void;
 }) {
   const qc = useQueryClient();
+  // Names of ticked responders, kept so a notice can name one that later drops off the list.
+  const [names, setNames] = useState<Record<string, string>>({});
   // null = the hazard's default, chosen by the server.
   const [skills, setSkills] = useState<SkillCode[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -157,6 +162,14 @@ export function Recommendations({
   const volunteerIds = picked.filter((id) => q.data?.volunteers.some((c) => c.id === id));
   const teamIds = picked.filter((id) => q.data?.teams.some((c) => c.id === id));
   const count = volunteerIds.length + teamIds.length;
+  const dropped = q.data
+    ? picked.filter((id) => !volunteerIds.includes(id) && !teamIds.includes(id))
+    : [];
+  const pick = (id: string, on: boolean) => {
+    setPicked((cur) => (on ? [...cur, id] : cur.filter((x) => x !== id)));
+    const card = [...(q.data?.volunteers ?? []), ...(q.data?.teams ?? [])].find((c) => c.id === id);
+    if (on && card) setNames((cur) => ({ ...cur, [id]: card.name }));
+  };
 
   const send = useMutation({
     mutationFn: () =>
@@ -166,6 +179,10 @@ export function Recommendations({
         teamIds,
       }),
     onSuccess: () => {
+      const n = count;
+      onSent?.(
+        `Sent ${String(n)} responder${n === 1 ? '' : 's'} for approval. Nothing is dispatched until an office commander approves.`,
+      );
       setPicked([]);
       return qc.invalidateQueries({ queryKey: ['queue'] });
     },
@@ -239,13 +256,12 @@ export function Recommendations({
       ) : (
         <Lists
           lists={q.data}
-          empty={['No available volunteers with a verified skill.', 'No available teams.']}
+          empty={[
+            'No available volunteers with a verified skill within 25 km of the request.',
+            'No available teams.',
+          ]}
           picked={selectable ? picked : undefined}
-          onPick={
-            selectable
-              ? (id, on) => setPicked((cur) => (on ? [...cur, id] : cur.filter((x) => x !== id)))
-              : undefined
-          }
+          onPick={selectable ? pick : undefined}
           busy={q.isFetching}
         />
       )}
@@ -261,6 +277,12 @@ export function Recommendations({
             </p>
           )}
           {notice && !error && <p className="mb-3 text-green-700">{notice}</p>}
+          {dropped.length > 0 && (
+            <p className="mb-3 text-amber-800">
+              {dropped.map((id) => names[id] ?? 'A responder').join(', ')} is no longer on the
+              shortlist (unavailable, busy or out of range) and will not be sent.
+            </p>
+          )}
           {rejecting ? (
             <div className="space-y-2">
               <Label htmlFor={`reject-${requestRef}`}>Reason for rejecting (optional)</Label>

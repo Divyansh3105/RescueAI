@@ -289,6 +289,8 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
   // What this commander just decided, kept while the queue still shows that selection.
   const [decided, setDecided] = useState<{ id: string; text: string } | null>(null);
   const justDecided = decided && decided.id === sel?.id ? decided.text : null;
+  // What the on-site commander just sent, shown while that selection awaits approval.
+  const [sent, setSent] = useState<string | null>(null);
   return (
     <div className="space-y-6 p-4 lg:p-6">
       <button
@@ -365,6 +367,10 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
         <p role="status" className="rounded-md border border-green-700 px-3 py-2 text-green-700">
           {justDecided}
         </p>
+      ) : sent && sel?.status === 'awaiting_approval' ? (
+        <p role="status" className="rounded-md border border-green-700 px-3 py-2 text-green-700">
+          {sent}
+        </p>
       ) : sel?.status === 'sent_back' ? (
         <p role="status" className="rounded-md border border-amber-800 px-3 py-2 text-amber-800">
           {sel.decidedBy} sent back the selection by {sel.selectedBy} at {clock(sel.decidedAt!)}: “
@@ -384,10 +390,18 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
           requestRef={r.ref}
           selection={sel}
           canDecide={office}
-          onDecided={(text) => setDecided({ id: sel.id, text })}
+          onDecided={(text) => {
+            setSent(null);
+            setDecided({ id: sel.id, text });
+          }}
         />
       ) : (
-        <Recommendations requestRef={r.ref} hazard={hazardLabel(r.hazard)} selectable={!office} />
+        <Recommendations
+          requestRef={r.ref}
+          hazard={hazardLabel(r.hazard)}
+          selectable={!office}
+          onSent={setSent}
+        />
       )}
     </div>
   );
