@@ -81,7 +81,13 @@ describe('volunteer score (PRD F7)', () => {
   it('Proximity falls linearly to 0 at 25 km', () => {
     expect(value(volunteer({ km: 0 }), 'Proximity')).toBe(1);
     expect(value(volunteer({ km: 12.5 }), 'Proximity')).toBe(0.5);
-    expect(value(volunteer({ km: 40 }), 'Proximity')).toBe(0);
+    expect(value(volunteer({ km: 24.9 }), 'Proximity')).toBe(0);
+  });
+
+  it('D-060: a volunteer more than 25 km away is not shortlisted', () => {
+    expect(rank([volunteer({ id: 'near', km: 24.9 }), volunteer({ id: 'far', km: 25.5 })])).toEqual(
+      ['near'],
+    );
   });
 
   it('Freshness uses the Admin window (D-054)', () => {

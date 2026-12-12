@@ -1434,3 +1434,17 @@ Closing needs every assignment settled first, which is one more step for a comma
 `AGENTS.md`, `PLAN.md`, `TESTING.md` and `MEMORY.md` updated.
 ### Alternatives Rejected
 Commanders completing volunteer assignments (Reliability would no longer be the volunteer's own record); closing a request and auto-withdrawing what is active (silent side effects on volunteers).
+
+## D-060 Volunteers more than 25 km away are not shortlisted
+### Date
+2026-12-14
+### Status
+Accepted. Supersedes the part of D-029 where a volunteer beyond 25 km stayed ranked with Proximity 0.
+### Context
+The on-site commander's volunteer list showed volunteers 100+ km away (score 0.38 at 303.7 km). They cannot help, and they crowd the list.
+### Decision
+`shortlistVolunteers` drops any volunteer whose straight-line distance to the request is over 25 km. This also applies to F9 Modify, which ranks all eligible volunteers. Teams are not limited: SDRF/NDRF bases are often farther away. The Proximity formula is unchanged.
+### Trade-offs
+A request in a sparse area may show no volunteers; teams still show. A hard cutoff on a straight-line distance can drop someone close by road in the hills (see D-006).
+### Consequences
+`PRD.md` F7 updated, `responder.ts`, its tests and the seed comment changed.

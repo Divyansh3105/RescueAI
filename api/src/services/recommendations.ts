@@ -90,7 +90,11 @@ export async function rankFor(
   // ponytail: loads every volunteer and scores in memory; pre-filter in SQL if a Phase 5
   // timing run against the largest scenario takes more than about a second (PLAN.md).
   const busyIds = new Set(busy.map((b) => b.id));
-  const skillsOf = (id: string) => skills.filter((k) => k.userId === id);
+  const skillMap = new Map<string, typeof skills>();
+  for (const k of skills) skillMap.set(k.userId, [...(skillMap.get(k.userId) ?? []), k]);
+  const skillsOf = (id: string) => skillMap.get(id) ?? [];
+  const profileById = new Map(profiles.map((x) => [x.p.userId, x]));
+  const teamById = new Map(teamRows.map((t) => [t.id, t]));
 
   const volunteers: VolunteerInput[] = profiles.map(({ p }) => ({
     id: p.userId,
@@ -105,7 +109,9 @@ export async function rankFor(
     withdrawn: p.withdrawnCount,
     completed: p.completedCount,
   }));
-  const capsOf = (id: string) => caps.filter((c) => c.teamId === id).map((c) => c.skill);
+  const capMap = new Map<string, Skill[]>();
+  for (const c of caps) capMap.set(c.teamId, [...(capMap.get(c.teamId) ?? []), c.skill]);
+  const capsOf = (id: string) => capMap.get(id) ?? [];
 
   const vRanked = shortlistVolunteers(target, volunteers, weights, now, limit);
   const tRanked = shortlistTeams(
@@ -132,7 +138,7 @@ export async function rankFor(
 
   return {
     volunteers: vRanked.map((r) => {
-      const { p, name } = profiles.find((x) => x.p.userId === r.id)!;
+      const { p, name } = profileById.get(r.id)!;
       return card(
         r,
         name,
@@ -143,7 +149,7 @@ export async function rankFor(
       );
     }),
     teams: tRanked.map((r) => {
-      const t = teamRows.find((x) => x.id === r.id)!;
+      const t = teamById.get(r.id)!;
       return card(
         r,
         t.name,
