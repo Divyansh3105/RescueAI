@@ -117,7 +117,7 @@ const minutesSince = (iso: string) =>
   Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
 const hazardLabel = (h: QueueRow['hazard']) => (h === 'flood' ? 'Flood' : 'Landslide');
 const statusLabel = (s: QueueRow['status']) => (s === 'pending' ? 'Pending' : 'In Progress');
-const count = (n: number | null) => (n === null ? '-' : n);
+const count = (n: number | null) => (n === null ? 'Not given' : n);
 
 /**
  * The prioritized queue (PRD F6) for both commanders, with each request's recommendations
@@ -159,6 +159,12 @@ export function LiveQueue() {
       description="Pending and in-progress requests, highest priority first."
       fill
     >
+      {q.isError && q.data && (
+        <p role="alert" className="border-b border-amber-800 bg-amber-50 px-4 py-2 text-amber-800">
+          Connection lost. The queue below is from {clock(new Date(q.dataUpdatedAt).toISOString())}{' '}
+          and may be out of date. Retrying every few seconds.
+        </p>
+      )}
       <dl className="grid grid-cols-2 border-y sm:grid-cols-4">
         {summary.map(([label, value, tone]) => (
           <div key={label} className="border-r px-4 py-2 last:border-r-0 lg:px-6">
@@ -221,20 +227,23 @@ export function LiveQueue() {
                 {rows.map((r) => (
                   <tr
                     key={r.ref}
-                    tabIndex={0}
-                    aria-selected={r.ref === selectedRef}
                     onClick={() => select(r.ref)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') select(r.ref);
-                    }}
                     className={cn(
-                      'focus-visible:ring-ring cursor-pointer border-t border-l-4 border-l-transparent align-top hover:bg-slate-50 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+                      'focus-within:bg-slate-50 cursor-pointer border-t border-l-4 border-l-transparent align-top hover:bg-slate-50',
                       r.ref === selectedRef && 'border-l-primary bg-muted',
                     )}
                   >
                     <td className="w-full px-4 py-3">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="font-semibold whitespace-nowrap">{r.ref}</span>
+                        {/* A real button: Enter and Space both work, and screen readers announce it. */}
+                        <button
+                          type="button"
+                          aria-current={r.ref === selectedRef ? 'true' : undefined}
+                          aria-label={`Open ${r.ref}`}
+                          className="focus-visible:ring-ring font-semibold whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          {r.ref}
+                        </button>
                         <PriorityBadge band={r.band} score={r.score.total} />
                       </div>
                       <div className="text-muted-foreground mt-1 text-xs">
@@ -335,7 +344,12 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
         <div className="rounded-lg border px-4 py-3">
           <p className="text-muted-foreground text-xs">Contact · commanders only</p>
           <p className="font-medium">{r.contactName ?? 'Name not given'}</p>
-          <p className="tabular-nums">{r.phone}</p>
+          <a
+            href={`tel:${r.phone}`}
+            className="text-primary tabular-nums underline-offset-4 hover:underline"
+          >
+            {r.phone}
+          </a>
         </div>
       </div>
       {r.description && (
