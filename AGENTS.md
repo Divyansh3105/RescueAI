@@ -43,6 +43,7 @@ docs/
   DECISIONS.md     Decision log (append-only; supersede, never rewrite)
   TESTING.md       Testing strategy, required tests, Definition of Done
   PLAN.md          Seven-phase delivery plan: dates, scope and exit criteria per phase (Proposed)
+  phase1-report/   Major Project Phase-I report (Word + PDF, December 2026). Roll numbers and designation are placeholders.
 data/
   disasterIND.csv  EM-DAT India disaster records (783 rows), reference data for scenarios
   uttarakhand/      Uttarakhand reference data. Reference only, never loaded.

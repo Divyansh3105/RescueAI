@@ -110,7 +110,7 @@ const volunteers: {
       ['local_language', 'rejected'],
     ],
   },
-  // Beyond 25 km: Proximity 0.
+  // Beyond 25 km: never shortlisted (D-060).
   {
     phone: '9000000009',
     available: true,

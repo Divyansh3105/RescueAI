@@ -138,8 +138,8 @@ function rankAll<T>(
 
 /**
  * PRD F7 volunteer shortlist: S(v,r) = w1*Skill + w2*Proximity + w3*Freshness + w4*Reliability.
- * Eligible (AC6, AC7): Available, no active assignment, a shared location and at least one
- * verified skill. An old location lowers Freshness; it does not exclude.
+ * Eligible (AC6, AC7): Available, no active assignment, a shared location within 25 km of the
+ * request (D-060) and at least one verified skill. An old location lowers Freshness; it does not exclude.
  * `limit` defaults to the top 10; F9 Modify ranks every eligible volunteer.
  */
 export function shortlistVolunteers(
@@ -154,6 +154,7 @@ export function shortlistVolunteers(
     if (!v.available || v.activeAssignment || !v.location || verified.length === 0) return [];
     const skills = matched(r.requiredSkills, verified);
     const km = distanceKm(r, v.location);
+    if (km > PROXIMITY_KM) return []; // D-060: nobody beyond 25 km is shortlisted
     const ageMin = Math.max(0, (now.getTime() - v.location.at.getTime()) / 60_000);
     const counted = v.offered - v.withdrawn;
     const reliability = counted > 0 ? Math.min(1, v.completed / counted) : 0.5;

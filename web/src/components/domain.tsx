@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { Band, Recommendation, Scored } from '@/sample/data';
@@ -80,10 +81,10 @@ export function SkillChip({
   );
 }
 
-export function ScoreBreakdown({ reason, score }: { reason: string; score: Scored }) {
+export function ScoreBreakdown({ reason, score }: { reason: ReactNode; score: Scored }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm">{reason}</p>
+      <div className="text-sm">{reason}</div>
       <table className="w-full text-xs tabular-nums">
         <thead className="text-muted-foreground">
           <tr>

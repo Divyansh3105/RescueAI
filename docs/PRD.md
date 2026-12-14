@@ -137,10 +137,10 @@ During disaster response, commanders decide which rescue request to serve first 
 - **Required skills** default from the hazard type and can be edited by the commander. Defaults: Flood → Swimming, Boat Handling, First Aid; Landslide → Heavy Lifting, First Aid.
 - Volunteer score: `S(v,r) = w1·Skill + w2·Proximity + w3·Freshness + w4·Reliability`, with each term normalized to [0, 1].
   - Skill = |required ∩ verified| / |required|.
-  - Proximity = max(0, 1 − d ÷ 25 km), where d is the straight-line distance from the volunteer's last-known location to the request location. A volunteer 25 km or more away gets 0.
+  - Proximity = max(0, 1 − d ÷ 25 km), where d is the straight-line distance from the volunteer's last-known location to the request location. A volunteer more than 25 km away is not ranked at all (D-060); teams are not limited, since their bases are often farther.
   - Freshness = max(0, 1 − location age in minutes ÷ 120). It measures how recent the volunteer's last-known location is. A location 2 hours old or older gets 0. **[Provisional]** The 2-hour window (D-054). It is an Admin setting (the Freshness window, in minutes, default 120), not a constant, so Phase 6 can try other values without a redeploy.
   - Reliability = completed ÷ (offered − withdrawn). Declined offers count against the volunteer; offers a commander withdrew do not. It is 0.5 for a volunteer with no counted offers.
-  - **Eligibility:** only volunteers who are Available, have no active assignment and have at least one verified skill are ranked. An old location does not exclude a volunteer; it lowers their Freshness instead.
+  - **Eligibility:** only volunteers who are Available, have no active assignment, are within 25 km of the request and have at least one verified skill are ranked. An old location does not exclude a volunteer; it lowers their Freshness instead.
 - Team score uses capability match and proximity. Only Available teams are ranked. **[Provisional]** Team score = (w1·Capability + w2·Proximity) ÷ (w1 + w2) (D-054). Capability is computed like Skill, and Proximity like the volunteer term, from the team's base location. Teams have no Freshness or Reliability term by design: a team has a fixed base and no offer history.
 - The shortlist shows the top 10 volunteers and top 10 teams.
 - The Admin can change the weights (w1–w4, α, β, γ) and the Freshness window without a code change.
