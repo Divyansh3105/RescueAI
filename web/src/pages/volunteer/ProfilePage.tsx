@@ -24,7 +24,7 @@ export function ProfilePage() {
           {skills.map(([s, ok]) => (
             <li key={s} className="flex items-center justify-between gap-4 border-b py-3">
               <span>{skillName(t, s)}</span>
-              <span className={ok ? 'text-sm text-green-700' : 'text-muted-foreground text-sm'}>
+              <span className={ok ? 'text-sm text-success' : 'text-muted-foreground text-sm'}>
                 {ok ? `✓ ${t.verified}` : t.unverifiedLabel}
               </span>
             </li>

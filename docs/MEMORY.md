@@ -12,6 +12,8 @@ _Last updated: 2026-12-10 (audit log view, F13; Admin weights API and page; F10 
 
 ## Recently Completed
 
+Redesign, 2026-12-15 (branch `feat/civic-command-redesign`, not merged): citizen form, sign-in and the commander shell and queue use the new "civic command" look (D-061). New dependencies `lucide-react`, `gsap`, `@gsap/react`, `lenis`; Public Sans font file in `web/public/fonts/`. Volunteer, Admin and the other commander pages only pick up the shared tokens and components; no per-page work yet.
+
 Session 2, 2026-09-15:
 - `PLAN.md`: a seven-phase plan aligned to the department timeline (feature freeze Jan 10, 2027; results by January 2027; Phase-II Exam May 2027).
 - The owner answered most of the open decisions, recorded as D-026 to D-034. This produced PRD Draft v2 with 24 acceptance criteria (AC25 was added later, on 2026-09-22 by D-051). The main changes:

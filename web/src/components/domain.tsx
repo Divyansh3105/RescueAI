@@ -6,9 +6,9 @@ import type { Band, Recommendation, Scored } from '@/sample/data';
 // docs/DESIGN.md -> Component Patterns. Color never carries meaning alone: every badge has text.
 
 const bandStyle: Record<Band, string> = {
-  Critical: 'border-red-700 bg-red-50 text-red-700',
-  High: 'border-amber-800 bg-amber-50 text-amber-800',
-  Normal: 'border-slate-500 bg-white text-slate-700',
+  Critical: 'border-destructive bg-destructive text-white',
+  High: 'border-warning bg-warning text-white',
+  Normal: 'border-input bg-background text-foreground',
 };
 
 export function PriorityBadge({ band, score }: { band: Band; score: number }) {
@@ -42,10 +42,10 @@ const waiting: Status[] = ['Pending', 'Awaiting approval', 'Sent back', 'Offered
 /** `label` overrides the text, for translated volunteer screens; the color follows `status`. */
 export function StatusBadge({ status, label }: { status: Status; label?: string }) {
   const tone = waiting.includes(status)
-    ? 'bg-amber-50 text-amber-800'
+    ? 'bg-amber-50 text-warning'
     : status === 'Approved' || status === 'Completed'
-      ? 'bg-green-50 text-green-700'
-      : 'bg-slate-100 text-slate-700';
+      ? 'bg-green-50 text-success'
+      : 'bg-accent text-foreground';
   return (
     <span
       className={cn(
@@ -72,7 +72,7 @@ export function SkillChip({
     <span
       className={cn(
         'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs whitespace-nowrap',
-        verified ? 'border-green-700 text-green-700' : 'border-slate-500 text-slate-600',
+        verified ? 'border-success text-success' : 'border-input text-muted-foreground',
       )}
     >
       {verified ? '✓' : '?'} {skill}
@@ -104,10 +104,10 @@ export function ScoreBreakdown({ reason, score }: { reason: ReactNode; score: Sc
               <td className="py-1 text-right">{f.value.toFixed(2)}</td>
               <td className="py-1 text-right">{f.weight.toFixed(2)}</td>
               <td className="hidden px-2 py-1 sm:table-cell">
-                <div className="h-2 rounded-sm bg-slate-100">
+                <div className="h-2 rounded-sm bg-accent">
                   {/* Bar length is the share of the maximum possible contribution. */}
                   <div
-                    className="h-2 rounded-sm bg-slate-600"
+                    className="h-2 rounded-sm bg-primary"
                     style={{ width: `${String(Math.round(f.value * 100))}%` }}
                   />
                 </div>
@@ -115,7 +115,7 @@ export function ScoreBreakdown({ reason, score }: { reason: ReactNode; score: Sc
               <td className="py-1 text-right">{f.contribution.toFixed(2)}</td>
             </tr>
           ))}
-          <tr className="border-t border-slate-500 font-semibold">
+          <tr className="border-t border-input font-semibold">
             <td className="py-1" colSpan={3}>
               Total
             </td>

@@ -44,14 +44,14 @@ export function VolunteersPage() {
                         {verdict ? (
                           <span
                             className={
-                              verdict === 'Verified' ? 'text-green-700' : 'text-muted-foreground'
+                              verdict === 'Verified' ? 'text-success' : 'text-muted-foreground'
                             }
                           >
                             {verdict === 'Verified' ? '✓ Verified' : 'Rejected'}
                           </span>
                         ) : (
                           <>
-                            <span className="text-amber-800">Unverified</span>
+                            <span className="text-warning">Unverified</span>
                             <Button
                               size="sm"
                               variant="outline"

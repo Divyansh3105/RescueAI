@@ -107,7 +107,7 @@ export function CommandersPage() {
         {q.isPending ? (
           <p className="text-muted-foreground">Loading commanders…</p>
         ) : q.error ? (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-destructive">
             {q.error instanceof ApiError ? q.error.message : 'Could not load the commanders.'}
           </p>
         ) : rows.length === 0 ? (

@@ -1,4 +1,16 @@
 import { useEffect, type ReactNode } from 'react';
+import {
+  Database,
+  KeyRound,
+  ListChecks,
+  Map,
+  Menu,
+  ScrollText,
+  ShieldCheck,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react';
+import { Brand, BrandRule } from '@/components/Brand';
 import { useLogout, useSession } from '@/auth/session';
 import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
@@ -7,30 +19,15 @@ import { usePath } from '@/router';
 import { roleLabel, type Role } from '@/routes';
 import { useTitle } from './use-title';
 
-const icon = (d: string) => (
-  <svg
-    viewBox="0 0 16 16"
-    aria-hidden="true"
-    className="size-4 shrink-0"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d={d} />
-  </svg>
-);
-
 const ICONS = {
-  list: 'M2.5 4h11M2.5 8h11M2.5 12h7',
-  map: 'M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5zM5.5 2v10M10.5 4v10',
-  person: 'M8 7.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM3 14c.5-2.8 2.5-4.5 5-4.5s4.5 1.7 5 4.5',
-  shield: 'M8 1.5l5.5 2v4c0 3.5-2.4 6-5.5 7-3.1-1-5.5-3.5-5.5-7v-4z',
-  doc: 'M4 1.5h8v13H4zM6.5 5h3M6.5 8h3M6.5 11h2',
-  key: 'M10 6.5a3.5 3.5 0 11-1-2.5M9 4l5.5 5.5M12 7.5l1.5-1.5',
-  sliders: 'M2 4h7M12 4h2M2 12h2M7 12h7M10.5 2.5v3M5.5 10.5v3',
-  db: 'M2.5 3.5c0-1.1 2.5-2 5.5-2s5.5.9 5.5 2v9c0 1.1-2.5 2-5.5 2s-5.5-.9-5.5-2zM2.5 3.5c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2',
+  list: ListChecks,
+  map: Map,
+  person: Users,
+  shield: ShieldCheck,
+  doc: ScrollText,
+  key: KeyRound,
+  sliders: SlidersHorizontal,
+  db: Database,
 };
 
 type Section = [to: string, label: string, icon: keyof typeof ICONS];
@@ -57,24 +54,27 @@ const sectionsFor = (role: Role) => (role === 'admin' ? adminSections : commande
 function Nav({ role, path }: { role: Role; path: string }) {
   return (
     <ul className="space-y-1">
-      {sectionsFor(role).map(([to, label, ic]) => (
-        <li key={to}>
-          <Link
-            to={to}
-            aria-current={path === to ? 'page' : undefined}
-            onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
-            className={cn(
-              'focus-visible:ring-ring flex items-center gap-3 rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:outline-none',
-              path === to
-                ? 'bg-background font-medium ring-1 ring-slate-200'
-                : 'hover:bg-background',
-            )}
-          >
-            {icon(ICONS[ic])}
-            {label}
-          </Link>
-        </li>
-      ))}
+      {sectionsFor(role).map(([to, label, ic]) => {
+        const Icon = ICONS[ic];
+        return (
+          <li key={to}>
+            <Link
+              to={to}
+              aria-current={path === to ? 'page' : undefined}
+              onClick={(e) => e.currentTarget.closest('details')?.removeAttribute('open')}
+              className={cn(
+                'flex items-center gap-3 rounded-md border-l-4 px-3 py-2 transition-colors focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none',
+                path === to
+                  ? 'border-brand bg-white/10 font-medium text-white'
+                  : 'text-chrome-muted border-transparent hover:bg-white/5 hover:text-white',
+              )}
+            >
+              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              {label}
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -108,7 +108,7 @@ export function CommanderShell({
   const who = (
     <>
       <p className="font-medium">{user.name}</p>
-      <p className="text-muted-foreground text-xs">{roleLabel[user.role]}</p>
+      <p className="text-chrome-muted text-xs">{roleLabel[user.role]}</p>
     </>
   );
 
@@ -120,39 +120,54 @@ export function CommanderShell({
       >
         Skip to content
       </a>
-      <aside className="bg-muted hidden w-52 shrink-0 flex-col border-r p-3 lg:flex xl:w-56 xl:p-4">
-        <p className="mb-6 px-3 text-base font-semibold">RescueAI</p>
-        <nav aria-label="Sections">
-          <Nav role={user.role} path={path} />
-        </nav>
-        <div className="mt-auto space-y-3 border-t px-3 pt-4">
-          <div>{who}</div>
-          <Button variant="outline" className="w-full" onClick={() => logout.mutate()}>
-            Sign out
-          </Button>
+      <aside className="bg-chrome text-chrome-foreground hidden w-56 shrink-0 flex-col lg:flex">
+        <Brand className="px-4 py-4" />
+        <BrandRule />
+        <div className="flex flex-1 flex-col p-3 pt-4">
+          <nav aria-label="Sections">
+            <Nav role={user.role} path={path} />
+          </nav>
+          <div className="mt-auto space-y-3 border-t border-white/15 px-3 pt-4">
+            <div>{who}</div>
+            <Button
+              variant="outline"
+              className="w-full border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              onClick={() => logout.mutate()}
+            >
+              Sign out
+            </Button>
+          </div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <details className="border-b px-4 py-2 lg:hidden">
-          <summary className="focus-visible:ring-ring flex min-h-11 cursor-pointer items-center gap-2 font-semibold focus-visible:ring-2 focus-visible:outline-none">
-            <span aria-hidden="true">☰</span> RescueAI · Menu
+        <details className="bg-chrome text-chrome-foreground lg:hidden">
+          <summary className="flex min-h-12 cursor-pointer items-center gap-3 px-4 font-semibold focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset">
+            <Menu aria-hidden="true" className="size-5" />
+            <Brand />
           </summary>
-          <nav aria-label="Sections" className="pt-2">
+          <nav aria-label="Sections" className="px-3 pt-2">
             <Nav role={user.role} path={path} />
           </nav>
-          <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/15 p-4">
             <div>{who}</div>
-            <Button variant="outline" onClick={() => logout.mutate()}>
+            <Button
+              variant="outline"
+              className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              onClick={() => logout.mutate()}
+            >
               Sign out
             </Button>
           </div>
         </details>
+        <div className="lg:hidden">
+          <BrandRule />
+        </div>
 
         <main id="content" className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-4 pb-3 lg:px-6">
             <div>
-              <h1 className="text-2xl font-semibold">{title}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
               {description && <p className="text-muted-foreground">{description}</p>}
             </div>
             {actions}

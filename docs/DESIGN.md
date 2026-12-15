@@ -2,6 +2,8 @@
 
 Read this before creating or modifying any UI. For product behavior (what each screen does), see `PRD.md`.
 
+> **Update 2026-12-15 (D-061):** the visual direction below was redesigned. Where a section still says blue, system fonts only or no decorative motion, the *Redesign 2026-12-15* section next overrides it.
+>
 > **State (2026-09-11):** No UI exists yet. Everything here was **explicitly decided** with the product owner, or follows directly from those decisions and from `PRD.md`. Items marked **Not established** must be decided and recorded here before they are built.
 
 **Foundation decisions:**
@@ -9,6 +11,16 @@ Read this before creating or modifying any UI. For product behavior (what each s
 - A calm, light, operational visual direction.
 - The system font stack.
 - **WCAG 2.2 AA.**
+
+## Redesign 2026-12-15 (D-061)
+
+- **Direction:** "civic command": an official, trustworthy portal feel. Navy structure, cool-grey surfaces, strong headings.
+- **Tokens (all in `web/src/index.css`):** `--primary` navy `#0f2a5c`; `--chrome` `#0b1f44` (header band, commander sidebar), `--chrome-muted` `#c5d0e6`; `--muted` `#f3f5f9`; `--foreground` `#0b1220`; `--muted-foreground` `#475066`; `--border` `#d3dae6`; `--input` `#627089`; `--destructive` `#b3261e`; `--warning` `#8a4b00`; `--success` `#1e6b3a`; `--radius` 0.375rem. Re-measure contrast when changing any of them.
+- **Saffron `--brand` `#e8751a`:** the 3px rule under a navy header and the logo mark only. Never text, a status, a button or a map marker.
+- **Font:** Public Sans (self-hosted, `web/public/fonts/`), then the system stack, then Noto Sans Devanagari. No other web font.
+- **Icons:** Lucide (`lucide-react`). Priority badges are solid for Critical and High, outlined for Normal, and always carry text.
+- **Motion:** only the citizen form and sign-in page (`data-reveal` entrance, `MotionHeading`, `useSmoothScroll`). Never on commander, volunteer or Admin screens. Everything honours `prefers-reduced-motion`.
+- **Citizen:** a `tel:112` banner above the form; on `lg` a navy intro panel beside the form card; the Submit bar is sticky on phones.
 
 ## Design Philosophy
 

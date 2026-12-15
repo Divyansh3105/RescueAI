@@ -75,7 +75,7 @@ export function AuditPage() {
         {q.isPending ? (
           <p className="text-muted-foreground">Loading the audit log…</p>
         ) : q.error ? (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-destructive">
             {q.error instanceof ApiError ? q.error.message : 'Could not load the audit log.'}
           </p>
         ) : q.data.length === 0 ? (

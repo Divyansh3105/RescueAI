@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ClipboardCheck, Inbox } from 'lucide-react';
 import { useSession } from '@/auth/session';
+import { EmptyState } from '@/components/EmptyState';
+import { Skeleton } from '@/components/ui/skeleton';
 import { PriorityBadge, ScoreBreakdown, StatusBadge, type Status } from '@/components/domain';
 import {
   AlertDialog,
@@ -146,11 +149,16 @@ export function LiveQueue() {
   };
   const select = (ref: string | null) => go(ref, filter);
 
-  const summary: [string, number, string?][] = [
-    ['Open requests', all.length],
-    ['Critical', all.filter((r) => r.band === 'Critical').length, 'text-red-700'],
-    ['High', all.filter((r) => r.band === 'High').length, 'text-amber-800'],
-    ['Awaiting approval', all.filter(isAwaiting).length, 'text-amber-800'],
+  const summary: [string, number, string, string][] = [
+    ['Open requests', all.length, '', 'border-t-primary'],
+    [
+      'Critical',
+      all.filter((r) => r.band === 'Critical').length,
+      'text-destructive',
+      'border-t-destructive',
+    ],
+    ['High', all.filter((r) => r.band === 'High').length, 'text-warning', 'border-t-warning'],
+    ['Awaiting approval', all.filter(isAwaiting).length, 'text-warning', 'border-t-warning'],
   ];
 
   return (
@@ -160,16 +168,19 @@ export function LiveQueue() {
       fill
     >
       {q.isError && q.data && (
-        <p role="alert" className="border-b border-amber-800 bg-amber-50 px-4 py-2 text-amber-800">
+        <p role="alert" className="border-b border-warning bg-amber-50 px-4 py-2 text-warning">
           Connection lost. The queue below is from {clock(new Date(q.dataUpdatedAt).toISOString())}{' '}
           and may be out of date. Retrying every few seconds.
         </p>
       )}
-      <dl className="grid grid-cols-2 border-y sm:grid-cols-4">
-        {summary.map(([label, value, tone]) => (
-          <div key={label} className="border-r px-4 py-2 last:border-r-0 lg:px-6">
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className={cn('text-lg font-semibold tabular-nums', tone)}>{value}</dd>
+      <dl className="bg-muted grid grid-cols-2 gap-3 border-y px-4 py-3 sm:grid-cols-4 lg:px-6">
+        {summary.map(([label, value, tone, edge]) => (
+          <div
+            key={label}
+            className={cn('bg-background rounded-md border border-t-4 px-4 py-2', edge)}
+          >
+            <dt className="text-muted-foreground text-xs font-medium">{label}</dt>
+            <dd className={cn('text-2xl font-semibold tabular-nums', tone)}>{value}</dd>
           </div>
         ))}
       </dl>
@@ -195,7 +206,7 @@ export function LiveQueue() {
                   'focus-visible:ring-ring min-h-9 rounded-full border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none',
                   filter === f
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-input text-slate-700 hover:bg-slate-50',
+                    : 'border-input text-foreground hover:bg-muted',
                 )}
               >
                 {label}
@@ -203,15 +214,19 @@ export function LiveQueue() {
             ))}
           </div>
           {q.isPending ? (
-            <p className="text-muted-foreground p-6">Loading the queue…</p>
+            <div role="status" aria-label="Loading the queue" className="space-y-3 p-4">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-14 w-full" />
+              ))}
+            </div>
           ) : q.error && !q.data ? (
-            <p role="alert" className="p-6 text-red-700">
+            <p role="alert" className="p-6 text-destructive">
               {q.error instanceof ApiError ? q.error.message : 'Could not load the queue.'}
             </p>
           ) : rows.length === 0 ? (
-            <p className="text-muted-foreground p-6">
+            <EmptyState icon={filter === 'awaiting' ? ClipboardCheck : Inbox}>
               {filter === 'awaiting' ? 'Nothing is awaiting approval.' : 'No pending requests.'}
-            </p>
+            </EmptyState>
           ) : (
             <table className="w-full tabular-nums">
               <thead className="bg-muted text-muted-foreground sticky top-0 text-xs">
@@ -229,8 +244,13 @@ export function LiveQueue() {
                     key={r.ref}
                     onClick={() => select(r.ref)}
                     className={cn(
-                      'focus-within:bg-slate-50 cursor-pointer border-t border-l-4 border-l-transparent align-top hover:bg-slate-50',
-                      r.ref === selectedRef && 'border-l-primary bg-muted',
+                      'focus-within:bg-muted hover:bg-muted cursor-pointer border-t border-l-4 align-top',
+                      r.band === 'Critical'
+                        ? 'border-l-destructive'
+                        : r.band === 'High'
+                          ? 'border-l-warning'
+                          : 'border-l-transparent',
+                      r.ref === selectedRef && 'bg-accent',
                     )}
                   >
                     <td className="w-full px-4 py-3">
@@ -273,9 +293,9 @@ export function LiveQueue() {
           {selected ? (
             <Detail key={selected.ref} r={selected} office={office} onBack={() => select(null)} />
           ) : (
-            <p className="text-muted-foreground hidden p-6 lg:block">
-              Select a request to see its details.
-            </p>
+            <div className="hidden lg:block">
+              <EmptyState icon={Inbox}>Select a request to see its details.</EmptyState>
+            </div>
           )}
         </section>
       </div>
@@ -303,7 +323,7 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
 
       <header className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-xl font-semibold tracking-tight">
             {r.ref} · {hazardLabel(r.hazard)}
           </h2>
           <PriorityBadge band={r.band} score={r.score.total} />
@@ -355,7 +375,7 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
         </div>
       </div>
       {r.description && (
-        <blockquote className="border-l-2 border-slate-500 pl-3">“{r.description}”</blockquote>
+        <blockquote className="border-l-2 border-input pl-3">“{r.description}”</blockquote>
       )}
 
       <section className="space-y-2">
@@ -364,15 +384,15 @@ function Detail({ r, office, onBack }: { r: QueueRow; office: boolean; onBack: (
       </section>
 
       {justDecided ? (
-        <p role="status" className="rounded-md border border-green-700 px-3 py-2 text-green-700">
+        <p role="status" className="rounded-md border border-success px-3 py-2 text-success">
           {justDecided}
         </p>
       ) : sent && sel?.status === 'awaiting_approval' ? (
-        <p role="status" className="rounded-md border border-green-700 px-3 py-2 text-green-700">
+        <p role="status" className="rounded-md border border-success px-3 py-2 text-success">
           {sent}
         </p>
       ) : sel?.status === 'sent_back' ? (
-        <p role="status" className="rounded-md border border-amber-800 px-3 py-2 text-amber-800">
+        <p role="status" className="rounded-md border border-warning px-3 py-2 text-warning">
           {sel.decidedBy} sent back the selection by {sel.selectedBy} at {clock(sel.decidedAt!)}: “
           {sel.reason}”
         </p>
