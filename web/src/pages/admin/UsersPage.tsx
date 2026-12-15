@@ -75,12 +75,12 @@ export function UsersPage() {
     >
       <div className="max-w-4xl space-y-4 px-4 pb-6 lg:px-6">
         {error && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-destructive">
             {error}
           </p>
         )}
         {users.error && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-destructive">
             {messageOf(users.error)}
           </p>
         )}

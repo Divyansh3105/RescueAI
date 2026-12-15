@@ -1448,3 +1448,22 @@ The on-site commander's volunteer list showed volunteers 100+ km away (score 0.3
 A request in a sparse area may show no volunteers; teams still show. A hard cutoff on a straight-line distance can drop someone close by road in the hills (see D-006).
 ### Consequences
 `PRD.md` F7 updated, `responder.ts`, its tests and the seed comment changed.
+
+## D-061 "Civic command" visual redesign
+### Date
+2026-12-15
+### Status
+Accepted by the owner. Supersedes the parts of the earlier design decisions (DESIGN.md, 2026-09-11) that fixed the blue accent, the 0.5rem radius, the system-font-only rule and "no decorative motion anywhere".
+### Context
+The first UI was flat white with thin borders. The owner asked for a different direction: a serious emergency-operations tool with the modern feel of an official Indian government portal, without copying any real site or emblem.
+### Decision
+- **Palette:** navy primary and a navy "chrome" (header, commander sidebar); cool grey surface; radius 0.375rem. Red, amber and green keep their status meanings. **Saffron is a 3px brand rule and the logo mark only**, never text, status or buttons, so it cannot be mistaken for the amber High priority.
+- **Font:** Public Sans, one self-hosted variable woff2 (Latin subset), with the system stack and the system Devanagari font as fallback. No font package.
+- **Motion:** commander, volunteer and admin screens have none. Only the citizen form and sign-in page get a one-time entrance, an animated headline (GSAP, React Bits SplitText copied in as source, loaded lazily) and Lenis smooth scroll on desktop pointers. All of it is off under `prefers-reduced-motion`.
+- **Citizen form:** `tel:112` banner, two-column page on large screens, sticky submit on phones. No new strings, so no new Hindi.
+- **Dependencies added:** `lucide-react`, `gsap`, `@gsap/react`, `lenis`.
+### Trade-offs
+About 25 KB of gzip JavaScript for GSAP and the headline effect, loaded after first paint and only on two pages. Lenis is skipped on phones, where the weak-network case matters most.
+### Consequences
+`DESIGN.md` and `MEMORY.md` updated. Other screens get the new look through shared tokens and components; per-page redesign of the volunteer, Admin and other commander pages is not done.
+

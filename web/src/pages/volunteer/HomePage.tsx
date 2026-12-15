@@ -118,7 +118,7 @@ export function HomePage() {
           </AlertDescription>
         </Alert>
       ) : (
-        <p role="status" className="text-sm text-green-700">
+        <p role="status" className="text-sm text-success">
           ✓ {t.sharedOk}
         </p>
       )}
@@ -150,7 +150,7 @@ export function HomePage() {
             <AlertDescription>{t.checkConnection}</AlertDescription>
           </Alert>
         ) : a?.status === 'offered' ? (
-          <div className="space-y-4 rounded-lg border-2 border-amber-800 p-4">
+          <div className="space-y-4 rounded-lg border-2 border-warning p-4">
             <h2 className="text-lg font-semibold">{t.offerTitle}</h2>
             <div>
               {where}
@@ -235,7 +235,7 @@ export function HomePage() {
                 </Button>
               </>
             ) : (
-              <p className="text-green-700">✓ {t.completed}</p>
+              <p className="text-success">✓ {t.completed}</p>
             )}
           </div>
         ) : (

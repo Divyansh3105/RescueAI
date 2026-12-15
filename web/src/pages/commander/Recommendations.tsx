@@ -222,7 +222,7 @@ export function Recommendations({
                   'focus-visible:ring-ring min-h-9 rounded-full border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed',
                   on
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-input text-slate-700 hover:bg-slate-50',
+                    : 'border-input text-foreground hover:bg-muted',
                 )}
               >
                 {on ? '✓ ' : ''}
@@ -250,7 +250,7 @@ export function Recommendations({
       {q.isPending ? (
         <p className="text-muted-foreground">Ranking responders…</p>
       ) : q.error && !q.data ? (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-destructive">
           {q.error instanceof ApiError ? q.error.message : 'Could not load recommendations.'}
         </p>
       ) : (
@@ -272,13 +272,13 @@ export function Recommendations({
           aria-live="polite"
         >
           {error && (
-            <p role="alert" className="mb-3 text-red-700">
+            <p role="alert" className="mb-3 text-destructive">
               {errorText(error)}
             </p>
           )}
-          {notice && !error && <p className="mb-3 text-green-700">{notice}</p>}
+          {notice && !error && <p className="mb-3 text-success">{notice}</p>}
           {dropped.length > 0 && (
-            <p className="mb-3 text-amber-800">
+            <p className="mb-3 text-warning">
               {dropped.map((id) => names[id] ?? 'A responder').join(', ')} is no longer on the
               shortlist (unavailable, busy or out of range) and will not be sent.
             </p>
@@ -406,7 +406,7 @@ export function AwaitingApproval({
         aria-live="polite"
       >
         {error && (
-          <p role="alert" className="mb-3 text-red-700">
+          <p role="alert" className="mb-3 text-destructive">
             {errorText(error)}
           </p>
         )}

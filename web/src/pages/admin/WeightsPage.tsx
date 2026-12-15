@@ -54,7 +54,7 @@ export function WeightsPage() {
       {q.isPending ? (
         <p className="text-muted-foreground px-4 lg:px-6">Loading weights…</p>
       ) : q.error ? (
-        <p role="alert" className="px-4 text-red-700 lg:px-6">
+        <p role="alert" className="px-4 text-destructive lg:px-6">
           {q.error instanceof ApiError ? q.error.message : 'Could not load the weights.'}
         </p>
       ) : (
@@ -153,7 +153,7 @@ function WeightsForm({ initial }: { initial: Weights }) {
             <p
               id={sumId}
               aria-live="polite"
-              className={cn('tabular-nums', ok ? 'text-green-700' : 'text-destructive')}
+              className={cn('tabular-nums', ok ? 'text-success' : 'text-destructive')}
             >
               Total {Number.isFinite(sum) ? sum.toFixed(3) : '—'}
               {ok

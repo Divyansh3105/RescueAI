@@ -1,5 +1,15 @@
 @import 'tailwindcss';
 
+/* One self-hosted English font (variable weight, Latin subset). Hindi falls back to the system
+   Devanagari font through the stack below. docs/DESIGN.md -> Typography. */
+@font-face {
+  font-family: 'Public Sans';
+  src: url('/fonts/public-sans-latin-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Light only: shadcn's dark: classes would otherwise follow the OS setting. No element gets .dark. */
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -10,32 +20,38 @@
  */
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
+  --radius: 0.375rem;
 
   --background: #ffffff;
-  --foreground: #0f172a; /* slate-900 */
+  --foreground: #0b1220;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #0b1220;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
+  --popover-foreground: #0b1220;
 
-  --muted: #f8fafc; /* slate-50 */
-  --muted-foreground: #475569; /* slate-600 */
-  --secondary: #f8fafc;
-  --secondary-foreground: #0f172a;
-  --accent: #f8fafc;
-  --accent-foreground: #0f172a;
+  --muted: #f3f5f9; /* cool paper */
+  --muted-foreground: #475066;
+  --secondary: #f3f5f9;
+  --secondary-foreground: #0b1220;
+  --accent: #e8edf6;
+  --accent-foreground: #0b1220;
 
-  --border: #e2e8f0; /* slate-200 */
-  --input: #64748b; /* slate-500 - needs 3:1 */
+  --border: #d3dae6;
+  --input: #627089; /* needs 3:1 on white */
   --ring: #2563eb; /* blue-600 */
 
-  --primary: #1d4ed8; /* blue-700 */
+  --primary: #0f2a5c; /* navy */
   --primary-foreground: #ffffff;
-  --destructive: #b91c1c; /* red-700 */
+  --destructive: #b3261e; /* critical */
   --destructive-foreground: #ffffff;
-  --warning: #b45309; /* amber-700 */
-  --success: #15803d; /* green-700 */
+  --warning: #8a4b00; /* high / waiting */
+  --success: #1e6b3a;
+
+  /* Structure. Saffron is a brand rule and logo mark only: never text, status or buttons. */
+  --chrome: #0b1f44;
+  --chrome-foreground: #ffffff;
+  --chrome-muted: #c5d0e6;
+  --brand: #e8751a;
 }
 
 @theme inline {
@@ -65,6 +81,14 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-success: var(--success);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-chrome-muted: var(--chrome-muted);
+  --color-brand: var(--brand);
+
+  --font-sans:
+    'Public Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
+    'Noto Sans Devanagari', sans-serif;
 }
 
 @layer base {
@@ -72,6 +96,35 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* One-time entrance for the public pages only (marked data-reveal). Commander and volunteer
+   screens have no decorative motion; reduced motion is handled in the base layer above. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+[data-reveal] {
+  animation: reveal 0.5s ease-out both;
+}
+[data-reveal]:nth-child(2) {
+  animation-delay: 0.08s;
 }

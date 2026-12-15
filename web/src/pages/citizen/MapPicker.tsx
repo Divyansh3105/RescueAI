@@ -73,7 +73,7 @@ export function MapPicker({
         ref={el}
         role="group"
         aria-label={label}
-        className="h-72 w-full rounded-md border border-slate-500"
+        className="h-72 w-full rounded-md border border-input"
       />
       <Button
         type="button"
